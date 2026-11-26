@@ -44,7 +44,7 @@ if [ -z "$cslug" ] || [ -z "$rslug" ]; then
 fi
 
 # The master lives at ONE published URL (the operator's JSON Resume); Drive never holds a copy.
-master_url="${JOBSEEK_MASTER_URL:?set JOBSEEK_MASTER_URL to the master JSON Resume URL (see .envrc)}"
+master_url="${JOBSEEK_MASTER_URL:?set JOBSEEK_MASTER_URL to the master JSON Resume URL (in .envrc.local; see README § Setup)}"
 
 rel="applications/$cslug/$rslug"
 dir="$data/$rel"
