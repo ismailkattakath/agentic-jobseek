@@ -1,9 +1,11 @@
-# agentic-jobseek toolkit — the agentic-nomad flake shape, trimmed to what this repo runs.
+# agentic-jobseek toolkit, on the fleet's shared repo shape (github:ismailkattakath/repo-kit).
 #
-#   nix develop      → jq, psql, poppler (pdfinfo/pdftotext), python3, typst, shellcheck, gh, git
-#   nix fmt          → treefmt (nixfmt + ruff-format + shfmt)
-#   nix flake check  → formatting + toolchain-complete + project-gate (OFFLINE: shellcheck over
-#                      scripts/, and a new-application.sh scaffold into a fake data folder)
+#   nix develop           → jq, psql, poppler (pdfinfo/pdftotext), python3, typst, shellcheck, gh, git
+#   nix fmt               → treefmt (nixfmt + ruff-format + shfmt)
+#   nix flake check       → treefmt + toolchain-complete + the generated-file drift checks
+#                           + project-gate (OFFLINE: shellcheck over scripts/, and a
+#                           new-application.sh scaffold into a fake data folder)
+#   nix run .#write-files → regenerate LICENSE, .envrc, .editorconfig, devcontainer.json
 #
 # NOT in the shell on purpose: `jsonresume`. It is the fleet's wrapper (kattakath/nix-config
 # packages/jsonresume.nix); vendoring it here would be a second copy to drift. It stays an
@@ -13,11 +15,9 @@
   description = "agentic-jobseek — an evidence-gated job search run from Claude Code; data lives in Drive";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-    treefmt-nix = {
-      url = "github:numtide/treefmt-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
+    repo-kit.url = "github:ismailkattakath/repo-kit";
+    nixpkgs.follows = "repo-kit/nixpkgs";
+    flake-parts.follows = "repo-kit/flake-parts";
     # The house style: fonts, colours and the Typst token package the résumé theme imports
     # (theme/lib.typ). Source only — no flake outputs are used.
     kattakath-skills = {
@@ -27,71 +27,30 @@
   };
 
   outputs =
-    {
-      self,
-      nixpkgs,
-      treefmt-nix,
+    inputs@{
+      flake-parts,
+      repo-kit,
       kattakath-skills,
+      ...
     }:
-    let
-      # x86_64-darwin is absent on purpose: nixpkgs-unstable throws on it.
-      systems = [
-        "aarch64-darwin"
-        "aarch64-linux"
-        "x86_64-linux"
-      ];
-      forAll = f: nixpkgs.lib.genAttrs systems (system: f system nixpkgs.legacyPackages.${system});
-      inherit (nixpkgs) lib;
+    flake-parts.lib.mkFlake { inherit inputs; } {
+      imports = [ repo-kit.flakeModules.default ];
 
-      treefmtEval = forAll (_: pkgs: treefmt-nix.lib.evalModule pkgs ./treefmt.nix);
+      repoKit = {
+        name = "agentic-jobseek";
+        license = {
+          spdx = "MIT";
+          year = "2026";
+          holder = "Ismail Kattakath";
+        };
+      };
 
-      # What scripts/theme-render.sh reads as $HOUSE_STYLE. ONE binding for devShells AND the gate.
-      houseStyle = "${kattakath-skills}/plugins/house-style/skills/house-style";
-
-      # ONE list read by devShells AND toolchain-complete, so they cannot drift.
-      devPackagesFor =
-        pkgs: with pkgs; [
-          jq
-          postgresql
-          poppler-utils
-          (python3.withPackages (ps: [ ps.jsonschema ]))
-          typst
-          shellcheck
-          gh
-          git
-        ];
-      # Binaries the scripts and skills shell out to. A package name is not a binary name
-      # (postgresql ships psql; poppler-utils ships pdfinfo) — that map is what this guards.
-      requiredBins = [
-        "jq"
-        "psql"
-        "pdfinfo"
-        "pdftotext"
-        "python3"
-        "typst"
-        "shellcheck"
-        "gh"
-        "git"
-      ];
-    in
-    {
-      formatter = forAll (system: _: treefmtEval.${system}.config.build.wrapper);
-
-      devShells = forAll (
-        _system: pkgs: {
-          default = pkgs.mkShell {
-            packages = devPackagesFor pkgs;
-            HOUSE_STYLE = houseStyle;
-            shellHook = ''
-              [ -n "''${JOBSEEK_DRIVE_DIR:-}" ] || echo "agentic-jobseek: JOBSEEK_DRIVE_DIR is unset — see .envrc"
-            '';
-          };
-        }
-      );
-
-      checks = forAll (
-        system: pkgs:
+      perSystem =
+        { lib, pkgs, ... }:
         let
+          # What scripts/theme-render.sh reads as $HOUSE_STYLE. ONE binding for the devShell AND the gate.
+          houseStyle = "${kattakath-skills}/plugins/house-style/skills/house-style";
+
           gateSrc = lib.fileset.toSource {
             root = ./.;
             fileset = lib.fileset.unions [
@@ -104,25 +63,52 @@
           };
         in
         {
-          formatting = treefmtEval.${system}.config.build.check self;
+          repoKit = {
+            devPackages = with pkgs; [
+              jq
+              postgresql
+              poppler-utils
+              (python3.withPackages (ps: [ ps.jsonschema ]))
+              typst
+              shellcheck
+              gh
+              git
+            ];
+            # Binaries the scripts and skills shell out to. A package name is not a binary name
+            # (postgresql ships psql; poppler-utils ships pdfinfo) — that map is what this guards.
+            requiredBins = [
+              "jq"
+              "psql"
+              "pdfinfo"
+              "pdftotext"
+              "python3"
+              "typst"
+              "shellcheck"
+              "gh"
+              "git"
+            ];
+            # The operator sets JOBSEEK_DRIVE_DIR (and JOBSEEK_MASTER_URL) in a gitignored
+            # .envrc.local, which the generated .envrc sources before `use flake`.
+            shellHook = ''
+              export HOUSE_STYLE=${houseStyle}
+              [ -n "''${JOBSEEK_DRIVE_DIR:-}" ] || echo "agentic-jobseek: JOBSEEK_DRIVE_DIR is unset (set it in .envrc.local; README § Setup)"
+            '';
+          };
 
-          toolchain-complete =
-            pkgs.runCommandLocal "toolchain-complete" { nativeBuildInputs = devPackagesFor pkgs; }
-              ''
-                missing=""
-                for bin in ${lib.escapeShellArgs requiredBins}; do
-                  command -v "$bin" >/dev/null 2>&1 || missing="$missing $bin"
-                done
-                if [ -n "$missing" ]; then
-                  echo "dev shell is missing:$missing" >&2
-                  exit 1
-                fi
-                echo "all ${toString (builtins.length requiredBins)} required binaries resolve." > "$out"
-              '';
+          treefmt = {
+            programs.ruff-format.enable = true;
+            programs.shfmt.enable = true;
+            settings.global.excludes = [
+              "*.lock"
+              "flake.lock"
+              "result"
+              "result-*"
+            ];
+          };
 
           # Offline: no Drive, no database. Each command on its own line — under the builder's
           # `set -e` a failing `a` in an `a && b` list does not stop the script.
-          project-gate =
+          checks.project-gate =
             pkgs.runCommandLocal "project-gate"
               {
                 nativeBuildInputs = with pkgs; [
@@ -200,7 +186,6 @@
                 grep -q '^PASS' vera.txt || { cat vera.txt >&2; exit 1; }
                 touch "$out"
               '';
-        }
-      );
+        };
     };
 }

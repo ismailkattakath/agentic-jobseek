@@ -8,13 +8,16 @@ name: ci
 # skippable job must never BE the required check (GitHub docs; see kattakath/.github README).
 
 on:
+  # The owner lands by direct push to main, so CI runs there too (the drift checks included).
+  push:
+    branches: [main]
   pull_request:
   merge_group:
     types: [checks_requested]
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.event.pull_request.number || (github.event_name == 'push' && github.sha) || github.ref }}
   # Supersede stale PR runs; never cancel a queue run (the queue would eject the PR).
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -24,7 +27,7 @@ permissions:
 jobs:
   gate:
     if: ${{ !cancelled() }}
-    needs: [gitleaks]
+    needs: [gitleaks, flake-check]
     runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
@@ -33,7 +36,7 @@ jobs:
         with:
           needs: ${{ toJSON(needs) }}
           expect: >-
-            {"gitleaks": ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || vars.QUEUE_ENABLED != 'true' }}}
+            {"gitleaks": ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository || vars.QUEUE_ENABLED != 'true' }}, "flake-check": true}
 
   # Folded from no-data.yml (its push trigger stays there). Mechanical floor for
   # .claude/rules/no-data-here.md: secrets plus personal-data shapes, over the WHOLE history
@@ -50,3 +53,24 @@ jobs:
         run: >
           docker run --rm -v "$PWD:/repo" -w /repo ghcr.io/gitleaks/gitleaks:v8.30.1
           git --no-banner --redact --config .gitleaks.toml .
+
+  # repo-kit's flake-check (github:ismailkattakath/repo-kit ci.yml): every check on both
+  # Linux arches — toolchain-complete, treefmt, project-gate and each generated file's
+  # drift check (files:<path>).
+  flake-check:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04-arm, ubuntu-24.04]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31
+        with:
+          extra_nix_config: |
+            experimental-features = nix-command flakes
+      - name: nix flake check
+        run: nix flake check --print-build-logs
