@@ -91,7 +91,7 @@
             # .envrc.local, which the generated .envrc sources before `use flake`.
             shellHook = ''
               export HOUSE_STYLE=${houseStyle}
-              [ -n "''${JOBSEEK_DRIVE_DIR:-}" ] || echo "agentic-jobseek: JOBSEEK_DRIVE_DIR is unset (set it in .envrc.local; README § Setup)"
+              [ -n "''${JOBSEEK_DRIVE_DIR:-}" ] || echo "agentic-jobseek: JOBSEEK_DRIVE_DIR is unset (set it in .envrc.local; README § Install)"
             '';
           };
 

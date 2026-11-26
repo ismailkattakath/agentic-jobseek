@@ -73,7 +73,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     url = os.environ.get("JOBSEEK_MASTER_URL") or sys.exit(
-        "error: set JOBSEEK_MASTER_URL (in .envrc.local; see README § Setup)"
+        "error: set JOBSEEK_MASTER_URL (in .envrc.local; see README § Install)"
     )
     patch = json.load(open(args.patch, encoding="utf-8"))
     reason, edits = patch.get("reason", "").strip(), patch.get("edits", [])
