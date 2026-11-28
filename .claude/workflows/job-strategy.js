@@ -46,11 +46,16 @@ const REVISED = {
   },
   required: ['fixed', 'rebutted', 'open', 'openFindings', 'wrote'],
 }
+// scratch: helper scripts, query dumps and fetched pages. Kept OUT of `out`, which is Drive on a
+// real run and should hold only the deliverables (the 2026-11-28 dry run left x.* helper dirs there).
+const SCRATCH = A.scratch || `${A.out}/.scratch`
 const ctx =
-  `DRIVE=${A.drive}\nOUT=${A.out}\nDATE=${A.date}\nREPO=${A.repo}\nLIMIT=${LIMIT}\nSCOPE=${SCOPE}\n` +
-  `MIN_ROLES=${MIN_ROLES}\nDRY_RUN=${DRY}\n` +
+  `DRIVE=${A.drive}\nOUT=${A.out}\nSCRATCH=${SCRATCH}\nDATE=${A.date}\nREPO=${A.repo}\nLIMIT=${LIMIT}\n` +
+  `SCOPE=${SCOPE}\nMIN_ROLES=${MIN_ROLES}\nDRY_RUN=${DRY}\n` +
   `Run shell commands from REPO (source REPO/.envrc.local first if JOBSEEK_MASTER_URL is unset). ` +
-  `Write only inside OUT. Nothing is sent, submitted or drafted in Gmail by this stage.`
+  `Write your deliverable files (named in your procedure) in OUT and nothing else there: helper ` +
+  `scripts, query dumps, raw sweep JSON and fetched pages go under SCRATCH (make your own subdir ` +
+  `with mktemp -d). Nothing is sent, submitted or drafted in Gmail by this stage.`
 const run = (name, task, opts = {}) =>
   agent(
     `You are the \`${name}\` agent of the job-strategy team.\n` +

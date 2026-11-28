@@ -11,7 +11,7 @@ maxTurns: 80
 ## Procedure
 1. Read `DRIVE/base/profile.md` (targets, floors, deal-breakers) and
    `DRIVE/discovery/searches.md` (the saved sweep, its boards and their block notes).
-2. Run the sweep with `jobspy`, writing raw JSON under `OUT/raw/`. Keep the saved pacing
+2. Run the sweep with `jobspy`, writing raw JSON under `SCRATCH`. Keep the saved pacing
    (sleeps between calls) and soft-fail per call; log every block signal. `smoke` runs one term.
 3. Try the Indeed connector once (ToolSearch "Indeed"). If it is rate-limited or absent, say so
    and continue with jobspy alone.
