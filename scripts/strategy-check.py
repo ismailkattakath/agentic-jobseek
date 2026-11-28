@@ -47,9 +47,13 @@ def main() -> int:
     shortlist = (out / "shortlist.md").read_text().split("## Excluded")[0]
     cited = set(UUID.findall(shortlist))
     bad = sorted(cited - approved)
-    print(f"shortlist: {len(cited)} distinct doc_ids cited, {len(cited) - len(bad)} approved")
+    print(
+        f"shortlist: {len(cited)} distinct doc_ids cited, {len(cited) - len(bad)} approved"
+    )
     for d in bad:
-        state = "pending" if d in pending else "rejected" if d in rejected else "unknown"
+        state = (
+            "pending" if d in pending else "rejected" if d in rejected else "unknown"
+        )
         fails.append(f"shortlist cites {state} doc_id {d}")
     if not cited:
         fails.append("shortlist cites no doc_id")
@@ -67,15 +71,23 @@ def main() -> int:
         mine = [ln for ln in rows if re.search(rf"\b{p}-\d+\b", ln)]
         ruled = [ln for ln in mine if RULING.search(ln)]
         opened = [ln for ln in mine if re.search(r"\bopen\b", ln, re.I)]
-        print(f"redteam {p}: {len(mine)} findings, {len(ruled)} ruled, {len(opened)} open")
+        print(
+            f"redteam {p}: {len(mine)} findings, {len(ruled)} ruled, {len(opened)} open"
+        )
         if not mine:
             fails.append(f"redteam has no {p} finding")
         elif len(ruled) < len(mine):
-            fails.append(f"redteam {p}: {len(mine) - len(ruled)} finding(s) without a ruling")
+            fails.append(
+                f"redteam {p}: {len(mine) - len(ruled)} finding(s) without a ruling"
+            )
 
     for f in fails:
         print(f"FAIL {f}")
-    print("strategy-check: PASS" if not fails else f"strategy-check: {len(fails)} failure(s)")
+    print(
+        "strategy-check: PASS"
+        if not fails
+        else f"strategy-check: {len(fails)} failure(s)"
+    )
     return 1 if fails else 0
 
 
