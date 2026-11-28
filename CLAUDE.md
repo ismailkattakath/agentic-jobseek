@@ -25,7 +25,8 @@ The weekly evidence discovery — a cloud routine proposes, the cache on Neon:
 authored issues as specifications); the routine's procedure: `routines/evidence-discover.md`
 (was `evidence-refresh`). Evidence review at the point of use — one schema, three state files,
 one sync, `doc_id` identity: `docs/adr/0007-evidence-review-at-point-of-use.md` (supersedes
-ADR-0006 § 1.3 and its whole-file apply).
+ADR-0006 § 1.3 and its whole-file apply). The STRATEGY stage — an SME agent team, pipeline truth
+first, a blind red team, the gate in code: `docs/adr/0008-job-strategy-team.md`.
 
 ## Architecture — four stages, one gate
 
@@ -35,6 +36,7 @@ ADR-0006 § 1.3 and its whole-file apply).
 | SCAFFOLD | `scripts/new-application.sh` · `templates/application/` | a role folder under `$JOBSEEK_DRIVE_DIR/applications/` |
 | TAILOR | `tailor-application` skill · `jsonresume validate` · `theme/` + `scripts/render.sh` (renders and gates) · `scripts/final-check.py` | the role folder |
 | TRACK | `status.md` in the role folder | the role folder |
+| STRATEGY | `job-strategy` skill · `.claude/workflows/job-strategy.js` (pipeline auditor → 3 research agents → strategist → blind 3-agent red team → revise) · `scripts/strategy-check.py` (docs/adr/0008) | `$JOBSEEK_DRIVE_DIR/strategy/<date>/` |
 | **GATE** | **Evidence gate** — `rules/evidence-gate.md`, backed by `scripts/evidence.sh` | — |
 
 ## Where the data lives — NOT in this repo
