@@ -1,0 +1,125 @@
+# ADR-0009 — The weekly job-strategy run: a local launchd job, not a cloud routine
+
+**Status:** proposed, 2026-11-29. It needs one guard change in kattakath/skills (§ 3.2) and one
+launchd agent in nix-config (§ 4) before it can run.
+
+## 1. Problem
+
+The STRATEGY stage (ADR-0008) re-grounds a stale search, but only when someone remembers to run
+it. The operator wants it every Monday morning (Toronto time). Its outputs are:
+
+- an updated **Apply List** native Google Doc;
+- new **Google Tasks** for any new due dates, never duplicated;
+- one **Gmail draft** to the operator, summarising the run.
+
+It must **fail loudly**.
+
+## 2. What the run needs, measured 2026-11-29
+
+| Dependency | Cloud routine (claude.ai) | Local `claude -p` on the Mac |
+|---|---|---|
+| `$JOBSEEK_DRIVE_DIR`: `status.md`, `posting.md`, `profile.md` (Drive for Desktop) | ❌ no Drive mount; ADR-0006 § 4h had to build an Apps Script drop just to *upload* | ✅ |
+| `scripts/evidence.sh`: Neon via the Keychain secret (`secret exec`) | ❌ no Keychain. The routine reaches Neon only read-only through a network secret | ✅ |
+| Ollama query embeddings (`scripts/embed.py`) | ❌ none; the routine embeds with fastembed instead (ADR-0006) | ✅ |
+| `jobspy` sweep | ⚠️ Limited network; LinkedIn returned 429 even locally | ✅ (rate limits still apply) |
+| Kattakath Workspace connector | ⚠️ "may be absent in headless/cron runs" | ✅ available in `-p` (plugin README, Headless row) |
+| Kattakath guarded writes in `-p` | n/a | ❌ **refused, not prompted** (plugin README) |
+| …`gmail_create_draft` | | ✅ not guarded |
+| …`tasks_manage_task` create | | ✅ silent; only `delete` and `clear_completed` ask (C1) |
+| …`drive_create_file` with `parentId` | | ❌ asks (C10), so it is refused headless |
+
+**Verdict:** the run cannot work in the cloud. Three local dependencies (the Drive files, the
+Keychain secret, Ollama) are each a hard stop there. Locally, everything works except publishing
+the Doc into its folder.
+
+## 3. Decision
+
+### 3.1 A launchd agent runs `scripts/weekly-strategy.sh` every Monday at 07:00, Toronto time
+
+The runner is in this repo. The schedule is declared in nix-config. Each step fails closed and
+exits non-zero:
+
+1. **Preflight.** `JOBSEEK_DRIVE_DIR` is set and mounted, `scripts/evidence.sh "warm-up"` returns a
+   row, the `claude` CLI is on PATH, and Ollama answers. A failure stops the run before any agent
+   starts.
+2. **Weekly lite, not the full team.** A full run cost about 1.6M subagent tokens (2026-11-28). The
+   weekly run uses `claude -p` with the job-strategy skill in **lite** mode: the pipeline auditor,
+   the sourcer, then the strategist's draft of the shortlist and the Apply List. Market intel,
+   positioning and the red team run **monthly** (first Monday), or on demand.
+3. **The gate runs in code:** `scripts/strategy-check.py` on the scratch output.
+4. **Publish:**
+   - the Apply List Doc (`drive_create_file`, `text/markdown`, into `strategy/<date>/`), checked with
+     `scripts/doc-render-check.py` on its HTML export;
+   - Google Tasks for new due dates;
+   - one Gmail draft to the operator: what changed, what is due, what failed.
+5. **Fail loudly.** Any failure exits non-zero, so launchd logs it, and it:
+   - shows a macOS notification (`osascript display notification`);
+   - pings a dead man's switch at `<heartbeat>/fail`, which an alert fires on. A run that never
+     starts also alerts, because the success ping never comes;
+   - writes the failure into the Gmail draft, if the draft step is still reachable.
+
+### 3.2 One guard change: a trusted folder for headless Drive creates (kattakath/skills)
+
+The Kattakath write guard asks before `drive_create_file` with a parent (C10), and headless runs
+refuse every ask. Proposed change:
+
+- C10 stays silent when the `parentId` is in an allowlist the operator declares, for example
+  `KATTAKATH_WS_TRUSTED_PARENTS`, a comma-separated list of folder ids exported only by this launchd
+  agent.
+- The allowlist holds the `strategy/` folder only.
+
+### 3.3 Dedup of Tasks: by a stable key
+
+- Each task's notes end with `Key: <company>/<role>#<field>`.
+- Before creating one, the run lists the "Job Search" task list and skips any task whose notes
+  already carry that key, open or completed.
+- It never deletes a task (that would be C1, an ask).
+
+### 3.4 The runner contract (`scripts/weekly-strategy.sh`)
+
+- **Environment:** it sources `<repo>/.envrc.local` itself, so nix-config holds no environment
+  values and no folder id. `KATTAKATH_WS_TRUSTED_PARENTS` lives in `.envrc.local` too.
+- **Mode:** the first Monday of the month runs the full team; other Mondays run lite
+  (`--full` / `--lite` override it). `--dry-run` runs only the preflight.
+- **Exit codes:**
+  - 0: published.
+  - 1: preflight failed (Drive, `claude`, `nix`, Ollama, `evidence.sh`, the trusted-parents
+    variable, the connector).
+  - 2: the run or the gate failed.
+  - 3: a Drive write was refused.
+- **Permissions:** `claude -p --permission-mode bypassPermissions`. Hooks still run, so the
+  Kattakath write guard still refuses any untrusted write, and the deny rules still apply.
+- **Heartbeat:** the URL is a Keychain item read under `secret exec`, so it is never in argv or the
+  log.
+
+## 4. The nix-config spec
+
+- **Agent:** `launchd.user.agents.agentic-jobseek-weekly` runs
+  `scripts/weekly-strategy.sh`, with `StartCalendarInterval` Weekday 1, Hour 7, Minute 0
+  (local time).
+- **Environment:** the same `.envrc.local` values the shell uses (Drive dir, master URL, DB secret
+  name), plus `KATTAKATH_WS_TRUSTED_PARENTS` and the heartbeat URL, held as a Keychain item name,
+  never as a value.
+- **Logs:** to a Drive-hosted run-log folder, not `~/.local/state` (global rule: run logs with
+  figures go to Drive).
+- **Missed runs:** `RunAtLoad` false. A sleeping Mac runs it on wake, since launchd coalesces
+  missed calendar intervals.
+
+## 5. Rejected alternatives
+
+| Option | Why it lost |
+|---|---|
+| **A cloud `/schedule` routine** | Measured above: no Drive mount, no Keychain and no Ollama. ADR-0006 needed an Apps Script drop and a separate embedder just to *propose* evidence, and this run also reads every `status.md`. |
+| **The full nine-agent team every week** | About 1.6M tokens a week for a market and positioning picture that changes monthly. Lite weekly plus a full monthly run keeps the red team where it pays. |
+| **Writing the Apply List into My Drive root to dodge C10** | Splits the one home of the Apply List and leaves a manual move every week. |
+| **A Gmail draft as the only output** | The operator's rule makes the Apply List a native Doc; an email is a summary of it, not a copy. |
+
+## 6. Weakest assumptions
+
+- That the Workflow tool runs inside a headless `claude -p` session. The first dry run settles it;
+  the fallback is to run the five agents through the Agent tool in the same order.
+
+That claude.ai connectors stay attached to a **headless** local session. The plugin README
+records it as "yes", but no scheduled run has exercised it here yet. **First run:** a dry run
+from a terminal with `claude -p` before the launchd agent is loaded. If the connector is absent,
+the preflight fails loudly, instead of the run publishing nothing quietly.

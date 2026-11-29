@@ -23,6 +23,7 @@ one copy. The ADRs below record each choice here and the alternative it beat.
 | `docs/adr/0006-periodic-evidence-refresh.md` | Weekly evidence discovery: a cloud routine proposes; the cache lives on Neon. § 4e covers merged PRs, direct commits, and authored issues as specifications. Procedure: `routines/evidence-discover.md` |
 | `docs/adr/0007-evidence-review-at-point-of-use.md` | Evidence review at the point of use: one schema, three state files, one sync, `doc_id` identity. Supersedes ADR-0006 § 1.3 |
 | `docs/adr/0008-job-strategy-team.md` | The STRATEGY stage: an SME agent team, pipeline truth first, a blind red team, the gate in code |
+| `docs/adr/0009-weekly-strategy-run.md` | The weekly run: a local launchd job (`scripts/weekly-strategy.sh`), not a cloud routine; lite weekly, full monthly; fails loudly |
 
 ## Architecture — stages and one gate
 

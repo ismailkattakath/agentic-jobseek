@@ -9,8 +9,8 @@ No skill, agent, workflow or prompt overrides this rule.
 ## The one route
 
 Every document a person reads is a **native Google Doc** in the right Drive folder. That covers a
-cover letter, research notes, interview prep, the facts sheet, the strategy reports and the apply
-list. Each is created in **one** call to the Kattakath Workspace connector, the hub for every
+cover letter, research notes, interview prep, the backing map, the facts sheet, the strategy
+reports and the apply list. Each is created in **one** call to the Kattakath Workspace connector, the hub for every
 Google app:
 
 - **Tool:** `drive_create_file`.
@@ -46,6 +46,7 @@ Google app:
 | `evidence.md` | written by `job-evidence.sh` |
 | `base/profile.md`, `base/application-profile.md` | tool inputs read by the agents |
 | `evidence/*.jsonl` | the evidence scripts |
+| `runs/weekly-<date>.log` | a plain-text machine log written by `scripts/weekly-strategy.sh` (not Markdown) |
 
 ## PDFs
 

@@ -80,19 +80,27 @@ const pipe = await run('pipeline-auditor', 'Return the files you wrote, the fold
 if (!pipe) throw new Error('pipeline-auditor returned nothing: pipeline truth runs first, so the run stops here')
 log(`pipeline: ${pipe.note}`)
 
+// lite (ADR-0009 weekly run): pipeline truth + a fresh sweep + the strategist's draft. Market intel,
+// positioning and the red team are the monthly full run's job; lite trades their depth for ~1/3
+// of the tokens. The strategist then cites evidence.sh rows directly (no positioning.md).
+const LITE = !!A.lite
 phase('Research')
 const research = await parallel([
   () => run('sourcer', 'Return the files you wrote, the count of candidate roles kept, blocked boards, and a one-line note.', { phase: 'Research' }),
-  () => run('market-intel', 'Return the files you wrote, the count of cited sources, and a one-line note.', { phase: 'Research' }),
-  () => run('positioning', 'Return the files you wrote, the count of approved proof points, and a one-line note.', { phase: 'Research' }),
+  ...(LITE ? [] : [
+    () => run('market-intel', 'Return the files you wrote, the count of cited sources, and a one-line note.', { phase: 'Research' }),
+    () => run('positioning', 'Return the files you wrote, the count of approved proof points, and a one-line note.', { phase: 'Research' }),
+  ]),
 ])
 const [src, mkt, pos] = research
-if (!pos) throw new Error('positioning returned nothing: the shortlist cannot be evidence-cited without it')
-log(`research: sourcer=${src ? src.count : 'FAILED'} market=${mkt ? mkt.count : 'FAILED'} positioning=${pos.count}`)
+if (!LITE && !pos) throw new Error('positioning returned nothing: the shortlist cannot be evidence-cited without it')
+if (LITE && !src) throw new Error('sourcer returned nothing: a lite run is a fresh sweep, so it stops here')
+log(`research: sourcer=${src ? src.count : 'FAILED'}` + (LITE ? ' (lite: no market/positioning)' : ` market=${mkt ? mkt.count : 'FAILED'} positioning=${pos.count}`))
 
 phase('Synthesis')
-const draft = await run('strategist', 'MODE=draft. Return the files you wrote, the number of shortlisted roles, and a one-line note.', { phase: 'Synthesis', label: 'strategist:draft' })
+const draft = await run('strategist', `MODE=draft${LITE ? ' LITE=true: market.md and positioning.md are absent; cite approved rows from scripts/evidence.sh directly and keep the previous strategy.md lane unless pipeline.md or sourced.md changes it' : ''}. Return the files you wrote, the number of shortlisted roles, and a one-line note.`, { phase: 'Synthesis', label: 'strategist:draft' })
 if (!draft) throw new Error('strategist draft returned nothing')
+if (LITE) return { lite: true, dryRun: DRY, out: A.out, pipeline: pipe, research: { sourcer: src }, draft }
 
 phase('Red team')
 const reviews = await parallel(['hm-skeptic', 'evidence-auditor', 'comp-skeptic'].map((name) => () =>

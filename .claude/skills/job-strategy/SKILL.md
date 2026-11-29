@@ -69,6 +69,21 @@ Definitions: `.claude/agents/<name>.md`. Orchestration: `.claude/workflows/job-s
 7. **Report:** the Doc links; the top roles with fit and evidence; the drafts created; and every
    **open** red-team finding as an operator decision.
 
+## The weekly run (ADR-0009)
+
+`scripts/weekly-strategy.sh` runs this skill unattended every Monday from a launchd agent.
+
+- **Modes:**
+  - **Lite** on most Mondays: the workflow with `lite: true` runs the pipeline auditor, the
+    sourcer and the strategist's draft. Gate it with `strategy-check.py --lite`.
+  - **Full** on the first Monday of each month.
+- **Output:**
+  - the Apply List Doc in `strategy/<date>/`;
+  - Google Tasks for new due dates, deduped by a `Key: <company>/<role>#<field>` line in the notes;
+  - one Gmail DRAFT summary to the operator.
+- **Its preflight and exit codes are the contract nix-config relies on.** Run
+  `scripts/weekly-strategy.sh --dry-run` from a terminal before loading the launchd agent.
+
 ## Rules every agent keeps
 - `rules/evidence-gate.md`: only **approved** rows are evidence; `--with-pending` shows the
   status and `doc_id` of each row.
