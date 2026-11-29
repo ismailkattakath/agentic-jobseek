@@ -10,6 +10,8 @@ description: >
 
 # Job strategy — a team with an adversarial review (ADR-0008)
 
+> **Google Workspace first (operator, verbatim, absolute):** "ABSOLUTELY THERE SHOULD NEVER BE AN OVERRIDE TO MY KATTAKAKATH GOOGLE WORKSPACE FIRST RULE UNDER NO CIRCUMSTANCES, AMONG WHICH NATIVE GOOGLE DOCS USAGE AND NEVER DOCX ROUTE IS THE CORE." Every human-read document this skill makes is a native Google Doc: `.claude/rules/google-workspace-first.md`.
+
 Drafts only. **Nothing is submitted or sent.** Gmail *drafts* and `status.md` edits happen in
 step 5, in this session, after the operator has seen the run. Reports reach the operator as
 **native Google Docs** (step 6). Markdown stays in scratch as the gate's input.

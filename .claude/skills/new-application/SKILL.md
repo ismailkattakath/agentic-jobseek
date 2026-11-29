@@ -10,6 +10,8 @@ argument-hint: <Company> | <Role>
 
 # Open a new application
 
+> **Google Workspace first (operator, verbatim, absolute):** "ABSOLUTELY THERE SHOULD NEVER BE AN OVERRIDE TO MY KATTAKAKATH GOOGLE WORKSPACE FIRST RULE UNDER NO CIRCUMSTANCES, AMONG WHICH NATIVE GOOGLE DOCS USAGE AND NEVER DOCX ROUTE IS THE CORE." Every human-read document this skill makes is a native Google Doc: `.claude/rules/google-workspace-first.md`.
+
 1. **Parse** `<Company> | <Role>` (split on the first `|`, trim). No role given → ask for it.
 2. **Scaffold:** `scripts/new-application.sh "<Company>" "<Role>"`. It creates
    `$JOBSEEK_DRIVE_DIR/applications/<company-slug>/<role-slug>/` from `templates/application/`

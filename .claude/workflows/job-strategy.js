@@ -57,7 +57,12 @@ const ctx =
   `Run shell commands from REPO (source REPO/.envrc.local first if JOBSEEK_MASTER_URL is unset). ` +
   `Write your deliverable files (named in your procedure) in OUT and nothing else there: helper ` +
   `scripts, query dumps, raw sweep JSON and fetched pages go under SCRATCH (make your own subdir ` +
-  `with mktemp -d). Nothing is sent, submitted or drafted in Gmail by this stage.`
+  `with mktemp -d). Nothing is sent, submitted or drafted in Gmail by this stage.\n\n` +
+  `OPERATOR RULE (verbatim, absolute, rules/google-workspace-first.md): "ABSOLUTELY THERE SHOULD ` +
+  `NEVER BE AN OVERRIDE TO MY KATTAKAKATH GOOGLE WORKSPACE FIRST RULE UNDER NO CIRCUMSTANCES, AMONG ` +
+  `WHICH NATIVE GOOGLE DOCS USAGE AND NEVER DOCX ROUTE IS THE CORE." For you that means: never ` +
+  `create a .docx and never write human-read Markdown into Drive. Your Markdown goes to OUT (scratch). ` +
+  `The session publishes the reports as native Google Docs through Kattakath Workspace.`
 const run = (name, task, opts = {}) =>
   agent(
     `You are the \`${name}\` agent of the job-strategy team.\n` +
