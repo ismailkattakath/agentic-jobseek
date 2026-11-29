@@ -205,6 +205,8 @@
                 python3 scripts/test/link-check-test.py
                 # Company watchlist feeds: mocked Greenhouse/Ashby/Lever responses, no network.
                 python3 scripts/test/watchlist-feed-test.py
+                # The ATS index's hard $1/week cap, enforced in code (no network, no spend).
+                python3 scripts/test/ats-index-call-test.py
                 touch "$out"
               '';
         };
