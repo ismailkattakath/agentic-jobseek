@@ -12,7 +12,9 @@ export const meta = {
 }
 // args: {drive, out, repo, date, dryRun?, scope?, minRoles?, agentTypes?}
 //   drive  - the job-search folder ($JOBSEEK_DRIVE_DIR, resolved by the caller)
-//   out    - this run's output folder (Drive strategy/<date>/, or a scratch dir for a dry run)
+//   out    - this run's working folder: a SCRATCH dir, never Drive. Its Markdown is the input of
+//            scripts/strategy-check.py; the skill then publishes the four reports as native Google
+//            Docs via the Kattakath Workspace connector (job-strategy SKILL.md step 6).
 //   scope  - dry run only: one role folder; the run is then sized "smoke"
 //   agentTypes - true once .claude/agents/ is loaded by the session; otherwise each agent is the
 //                default type and reads its definition file as its procedure (same text).

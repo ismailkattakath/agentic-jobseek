@@ -11,7 +11,8 @@ description: >
 # Job strategy — a team with an adversarial review (ADR-0008)
 
 Drafts only. **Nothing is submitted or sent.** Gmail *drafts* and `status.md` edits happen in
-step 5, in this session, after the operator has seen the run.
+step 5, in this session, after the operator has seen the run. Reports reach the operator as
+**native Google Docs** (step 6). Markdown stays in scratch as the gate's input.
 
 ## The team
 
@@ -36,8 +37,9 @@ Definitions: `.claude/agents/<name>.md`. Orchestration: `.claude/workflows/job-s
 2. **Dry run** on one role folder into a scratch dir:
    `Workflow({name: 'job-strategy', args: {drive, out: <scratch>, repo, date, dryRun: true, scope: '<company>/<role>'}})`.
    Then `scripts/strategy-check.py <scratch>`. Fix the procedure before a full run.
-3. **Full run** into `$JOBSEEK_DRIVE_DIR/strategy/<date>/`:
-   `Workflow({name: 'job-strategy', args: {drive, out, repo, date, minRoles: 10}})`.
+3. **Full run** into a fresh **scratch** dir. The agents' Markdown files are working files and
+   the gate's input; they never go to Drive:
+   `Workflow({name: 'job-strategy', args: {drive, out: <scratch>, scratch: <scratch>/.work, repo, date, minRoles: 10}})`.
    Pass `agentTypes: true` only when the session has loaded `.claude/agents/`.
    Pass `repo` as the main checkout, not a session worktree: on 2026-11-28 a worktree-isolated
    session refused `source .envrc.local`, so one reviewer ran without `evidence.sh` and fell
@@ -48,9 +50,22 @@ Definitions: `.claude/agents/<name>.md`. Orchestration: `.claude/workflows/job-s
    - Gmail follow-ups from `pipeline.md` § Proposed follow-up drafts. **Search drafts first**,
      so a re-run never duplicates one. Never send.
    - `status.md` edits from § Proposed status.md edits.
-   - `APPLY-LIST.proposed.md` replaces `APPLY-LIST.md` once the operator has looked at it.
-6. **Report:** links to `strategy.md`, `shortlist.md`, `redteam.md`; the top roles with fit and
-   evidence; the drafts created; and every **open** red-team finding as an operator decision.
+6. **Publish as native Google Docs**, through the Kattakath Workspace connector only:
+   - One Doc each for `strategy.md`, `shortlist.md`, `redteam.md` and `APPLY-LIST.proposed.md`.
+   - Each is a `drive_create_file` call: `title` (for example "Shortlist — <date>"), `parentId` (the
+     Drive folder `strategy/<date>/`; find its id with `drive_search_files`), `textContent` (the
+     Markdown) and `contentMimeType: text/markdown`.
+   - Drive converts the Markdown into a native Doc with real headings and tables. There is no
+     `.docx`, no base64 and no file bytes: the operator ruled out the `.docx` route (2026-11-28).
+   - `docs_update_doc` is not the route. On 2026-11-28 it returned "Document not found" for every
+     Doc, including ones made by `drive_create_file`.
+   - **Verify each Doc** with `drive_get_file_metadata`: the `fileSize` is non-zero and the snippet
+     opens with the title.
+   - The Apply List Doc replaces the priority queue only once the operator has looked at it.
+   - The other files (`pipeline.md`, `sourced.md`, `market.md`, `positioning.md`, `review-*.md`) stay
+     in scratch as the run's working record. Publish one only when the operator asks for it.
+7. **Report:** the Doc links; the top roles with fit and evidence; the drafts created; and every
+   **open** red-team finding as an operator decision.
 
 ## Rules every agent keeps
 - `rules/evidence-gate.md`: only **approved** rows are evidence; `--with-pending` shows the

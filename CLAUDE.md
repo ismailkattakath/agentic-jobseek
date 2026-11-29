@@ -36,7 +36,7 @@ first, a blind red team, the gate in code: `docs/adr/0008-job-strategy-team.md`.
 | SCAFFOLD | `scripts/new-application.sh` · `templates/application/` | a role folder under `$JOBSEEK_DRIVE_DIR/applications/` |
 | TAILOR | `tailor-application` skill · `jsonresume validate` · `theme/` + `scripts/render.sh` (renders and gates) · `scripts/final-check.py` | the role folder |
 | TRACK | `status.md` in the role folder | the role folder |
-| STRATEGY | `job-strategy` skill · `.claude/workflows/job-strategy.js` (pipeline auditor → 3 research agents → strategist → blind 3-agent red team → revise) · `scripts/strategy-check.py` (docs/adr/0008) | `$JOBSEEK_DRIVE_DIR/strategy/<date>/` |
+| STRATEGY | `job-strategy` skill · `.claude/workflows/job-strategy.js` (pipeline auditor → 3 research agents → strategist → blind 3-agent red team → revise) · `scripts/strategy-check.py` (docs/adr/0008) | native Google Docs in `$JOBSEEK_DRIVE_DIR/strategy/<date>/` (working Markdown stays in scratch) |
 | **GATE** | **Evidence gate** — `rules/evidence-gate.md`, backed by `scripts/evidence.sh` | — |
 
 ## Where the data lives — NOT in this repo

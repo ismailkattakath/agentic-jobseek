@@ -27,7 +27,15 @@ store or re-grounds a pipeline that has gone stale. Without it:
 5. **Drafts only.** The stage proposes Gmail follow-ups and `status.md` edits. The session
    applies them after the run, searching drafts first; nothing is sent.
 6. **No target in code.** Titles, floors and deal-breakers live in Drive `base/profile.md`;
-   the agents read them at run time. Outputs go to Drive `strategy/<date>/`.
+   the agents read them at run time.
+7. **Reports are native Google Docs.** Agents write Markdown into a scratch dir, where the gate
+   reads it. The session then publishes strategy, shortlist, red-team rulings and the apply list
+   to Drive `strategy/<date>/`. Each is one Kattakath Workspace `drive_create_file` call with
+   `textContent` and `contentMimeType: text/markdown`, which Drive converts into a native Doc.
+   - Rejected: a house-style `.docx` uploaded as base64 with conversion. The operator ruled it
+     out (2026-11-28), and it routes every byte through the model.
+   - Rejected: an empty Doc filled with `docs_update_doc`. That tool returned "Document not
+     found" for every Doc on 2026-11-28.
 
 ## 3. Rejected alternatives
 
