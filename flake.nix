@@ -198,6 +198,8 @@
                 python3 scripts/test/doc-render-check-test.py
                 # Create -> verify -> relink -> retire (scripts/doc-replace.py): synthetic folders.
                 python3 scripts/test/doc-replace-test.py
+                # Employer and metric rows are reviewed one at a time (evidence-review.py high_impact).
+                python3 scripts/test/evidence-review-impact-test.py
                 touch "$out"
               '';
         };

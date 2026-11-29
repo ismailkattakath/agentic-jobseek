@@ -25,6 +25,10 @@ decision would do, including the delta of an enrichment.
 --write applies the decisions, then runs scripts/evidence-sync.sh so Neon follows
 (--table NAME rehearses against a scratch table; --no-sync skips it).
 
+High-impact rows (an employer source_class, or a metric: a %, a multiplier, a 2+ digit count
+that is not a year) are shown in full and refuse to be approved in a batch: approve each one
+alone. Skill, tool and personal rows without a metric may still batch.
+
 Exit codes: 0 ok, 1 error, 3 a state file changed while it was being written (re-run).
 No qrels remap: judgments key on doc_id, which an enrichment keeps (ADR § 2.2).
 """
@@ -173,6 +177,23 @@ def finish_edit(old, new):
     return new
 
 
+# A number an interviewer will ask about: a percentage, a multiplier, or a 2+ digit count that is
+# not a year. Single digits and years stay batchable.
+METRIC = re.compile(
+    r"\d+(?:\.\d+)?\s*%|\b\d+(?:\.\d+)?\s*[x×]\b|\b(?!(?:19|20)\d\d\b)\d{2,}(?:[,.]\d+)*\b"
+)
+
+
+def high_impact(row, base=None):
+    """Employer rows and rows with a metric get single-row review (coordinator review, 2026-11-29:
+    they carry the interview risk). For an enrichment only the sentences it adds count."""
+    if row.get("source_class") == "enterprise":
+        return "employer source"
+    text = " ".join(added_sentences(row)) if base else row.get("content", "")
+    m = METRIC.search(text)
+    return f"metric {m.group(0).strip()!r}" if m else None
+
+
 def plan(action, row):
     """What store.move will do, for the dry run and the confirmation line."""
     approved, _ = store.load("approved")
@@ -185,7 +206,13 @@ def plan(action, row):
         None,
     )
     prop = proposal_of(row)
-    p = {"action": action, "row": row, "base": base, "warnings": []}
+    p = {
+        "action": action,
+        "row": row,
+        "base": base,
+        "warnings": [],
+        "impact": high_impact(row, base),
+    }
     if action == "reject":
         p["kind"] = "to-rejected"
     elif base:
@@ -225,6 +252,9 @@ def show(p, indent="  "):
         say(
             f"{indent}content: {len(base['content'])} -> {len(row['content'])} characters"
         )
+    elif p["action"] == "approve" and p.get("impact"):
+        say(f"{indent}HIGH IMPACT ({p['impact']}): full content follows")
+        say(f"{indent}{row['content']}")
     elif p["action"] == "approve":
         say(f"{indent}{row['content'][:400]}{'…' if len(row['content']) > 400 else ''}")
     edited = proposal_of(row).get("edited")
@@ -299,6 +329,13 @@ def main(argv):
         plans = [plan(a.action, edits.get(r["content_hash"], r)) for r in rows]
         for p in plans:
             show(p)
+        heavy = [p for p in plans if p["impact"]]
+        if a.action == "approve" and len(plans) > 1 and heavy:
+            ids = " ".join(p["row"]["doc_id"] for p in heavy)
+            raise store.StoreError(
+                f"{len(heavy)} high-impact row(s) cannot be approved in a batch: {ids}. "
+                "Show each one's full content and source, then approve it alone"
+            )
         if not a.write:
             say("dry run — re-run with --write to apply")
             return 0
