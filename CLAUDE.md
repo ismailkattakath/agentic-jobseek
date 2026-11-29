@@ -99,8 +99,8 @@ comments, so this paragraph is the settings comment.)
 
 ## Commands
 
-`nix develop` (or direnv's `use flake`) gives jq, psql, poppler, python3, typst, shellcheck, gh
-and git. `jsonresume` stays the fleet's PATH tool — the flake header says why.
+`nix develop` (or direnv's `use flake`) gives the toolchain listed once, in `flake.nix`
+(`perSystem.repoKit.devPackages`). `jsonresume` stays the fleet's PATH tool — the flake header says why.
 
 ```bash
 scripts/new-application.sh "<Company>" "<Role>"            # scaffold a role folder in Drive

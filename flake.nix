@@ -1,10 +1,10 @@
 # agentic-jobseek toolkit, on the fleet's shared repo shape (github:ismailkattakath/repo-kit).
 #
-#   nix develop           → jq, psql, poppler (pdfinfo/pdftotext), python3, typst, shellcheck, gh, git
+#   nix develop           → the toolchain in perSystem.repoKit.devPackages (the ONE list;
+#                           requiredBins guards the binary names)
 #   nix fmt               → treefmt (nixfmt + ruff-format + shfmt)
 #   nix flake check       → treefmt + toolchain-complete + the generated-file drift checks
-#                           + project-gate (OFFLINE: shellcheck over scripts/, and a
-#                           new-application.sh scaffold into a fake data folder)
+#                           + the offline project gate (see checks.project-gate)
 #   nix run .#write-files → regenerate LICENSE, .envrc, .editorconfig, devcontainer.json
 #
 # NOT in the shell on purpose: `jsonresume`. It is the fleet's wrapper (kattakath/nix-config
