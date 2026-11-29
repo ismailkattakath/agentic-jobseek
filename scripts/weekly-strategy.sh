@@ -40,10 +40,17 @@ for a in "$@"; do
 done
 
 # --- the one place the environment comes from (no env in nix-config) ---
-if [ -f "$repo/.envrc.local" ]; then
-  # shellcheck disable=SC1091
-  . "$repo/.envrc.local"
+envsrc="$repo/.envrc.local"
+if [ -f "$envsrc" ]; then
+  # shellcheck disable=SC1090
+  . "$envsrc"
+  # Name the exact file and its mtime, never a value: two observers once checked different copies
+  # (a worktree's vs the main checkout's) and four round-trips went by before anyone compared them.
+  envinfo="$envsrc (mtime $(python3 -I -c 'import os,sys,time;print(time.strftime("%Y-%m-%dT%H:%M",time.localtime(os.stat(sys.argv[1]).st_mtime)))' "$envsrc" 2>/dev/null || echo '?'))"
+else
+  envinfo="$envsrc (MISSING)"
 fi
+echo "env: sourced $envinfo"
 # Hooks read process.env, not the shell: export what the claude child and its guard need, even if
 # .envrc.local set it without `export` (C10 carve-out, kattakath-workspace >= 3.7.0).
 export JOBSEEK_DRIVE_DIR JOBSEEK_MASTER_URL JOBSEEK_DB_SECRET KATTAKATH_WS_TRUSTED_PARENTS 2>/dev/null || true
@@ -65,7 +72,7 @@ fail() { # fail <exit-code> <stage> <message>
 
 # --- 1. preflight: every hard dependency, before any agent starts ---
 [ -n "${JOBSEEK_DRIVE_DIR:-}" ] && [ -d "$JOBSEEK_DRIVE_DIR/applications" ] ||
-  fail 1 preflight "JOBSEEK_DRIVE_DIR unset or Drive not mounted"
+  fail 1 preflight "JOBSEEK_DRIVE_DIR unset or Drive not mounted (env: $envinfo)"
 mkdir -p "$log_dir"
 echo "$(date -u +%FT%TZ) start mode=$mode dry=$dry" >>"$log"
 command -v claude >/dev/null 2>&1 || fail 1 preflight "claude CLI not on PATH"
@@ -74,7 +81,7 @@ curl -fsS -m 5 -o /dev/null http://127.0.0.1:11434/api/tags || fail 1 preflight 
 scripts/evidence.sh "warm-up: weekly strategy run" --k 1 >/dev/null 2>>"$log" ||
   fail 1 preflight "evidence.sh failed (Neon or the Keychain secret)"
 [ -n "${KATTAKATH_WS_TRUSTED_PARENTS:-}" ] ||
-  fail 1 preflight "KATTAKATH_WS_TRUSTED_PARENTS unset: the headless Doc publish would be refused (ADR-0009 § 3.2)"
+  fail 1 preflight "KATTAKATH_WS_TRUSTED_PARENTS unset in $envinfo: the headless Doc publish would be refused (ADR-0009 § 3.2)"
 if [ "$dry" -eq 1 ]; then
   echo "preflight OK (mode=$mode); --dry-run publishes nothing" | tee -a "$log"
   exit 0
