@@ -13,18 +13,16 @@ Sibling projects: `ismailkattakath/agentic-nomad` (travel) and `ismailkattakath/
 The global `claude/CLAUDE.md` § Motto (kattakath/nix-config) applies, handles and all; it is the
 one copy. The ADRs below record each choice here and the alternative it beat.
 
-The stack and every rejected option: `docs/adr/0001-stack.md`. Where data and evidence live,
-and why the RAG is a cache: `docs/adr/0002-data-and-evidence.md`. The job schema, the claims
-ledger, the single master and the theme trial: `docs/adr/0003-job-schema-claims-and-master.md`.
-How retrieval is measured and why it is hybrid: `docs/adr/0004-retrieval-measured.md`.
-The résumé PDF theme — Typst, single column, Material 3, a gated text layer: `docs/adr/0005-own-theme.md`.
-The weekly evidence discovery — a cloud routine proposes, the cache on Neon:
-`docs/adr/0006-periodic-evidence-refresh.md` (§ 4e: what it covers — merged PRs, direct commits,
-authored issues as specifications); the routine's procedure: `routines/evidence-discover.md`
-(was `evidence-refresh`). Evidence review at the point of use — one schema, three state files,
-one sync, `doc_id` identity: `docs/adr/0007-evidence-review-at-point-of-use.md` (supersedes
-ADR-0006 § 1.3 and its whole-file apply). The STRATEGY stage — an SME agent team, pipeline truth
-first, a blind red team, the gate in code: `docs/adr/0008-job-strategy-team.md`.
+| ADR | Decision |
+|---|---|
+| `docs/adr/0001-stack.md` | The stack and every rejected option |
+| `docs/adr/0002-data-and-evidence.md` | Where data and evidence live; why the RAG is a cache |
+| `docs/adr/0003-job-schema-claims-and-master.md` | The job schema, the claims ledger, the single master, the theme trial |
+| `docs/adr/0004-retrieval-measured.md` | How retrieval is measured; why it is hybrid |
+| `docs/adr/0005-own-theme.md` | The résumé PDF theme: Typst, single column, Material 3, a gated text layer |
+| `docs/adr/0006-periodic-evidence-refresh.md` | Weekly evidence discovery: a cloud routine proposes; the cache lives on Neon. § 4e covers merged PRs, direct commits, and authored issues as specifications. Procedure: `routines/evidence-discover.md` |
+| `docs/adr/0007-evidence-review-at-point-of-use.md` | Evidence review at the point of use: one schema, three state files, one sync, `doc_id` identity. Supersedes ADR-0006 § 1.3 |
+| `docs/adr/0008-job-strategy-team.md` | The STRATEGY stage: an SME agent team, pipeline truth first, a blind red team, the gate in code |
 
 ## Architecture — stages and one gate
 
@@ -73,14 +71,17 @@ each script under `secret exec`, so the password is never exported. Embeddings a
 client — `scripts/embed.py` (Ollama) here, fastembed in the cloud routine; hybrid search is the one
 file `scripts/sql/evidence-search.sql`.
 
-`.claude/settings.json` auto-allows `Bash(scripts/evidence.sh *)` so search stays frictionless.
-That allow is **wider than a read**: when the drift gate finds the Drive files differ from
-`evidence_sync`, or a discovery run waits in `evidence/inbox/` (intake at the point of use,
-ADR-0006 § 4o), `evidence.sh` runs `evidence-sync.sh` first, which **writes Neon** (mirror,
-embeddings, `evidence_sync`) and pushes store gauges to Grafana Cloud. Kept on purpose, since the
-sync is idempotent, derives only from the Drive files and takes seconds; `evidence-sync.sh`,
-`evidence-review.py` and `evidence-store.py` are not allowed and still prompt. (JSON cannot carry
-comments, so this paragraph is the settings comment.)
+The settings comment (JSON cannot carry one):
+
+- **Allowed:** `.claude/settings.json` auto-allows `Bash(scripts/evidence.sh *)`, so search stays
+  frictionless.
+- **It is wider than a read.** When the Drive files differ from `evidence_sync`, or a discovery
+  run waits in `evidence/inbox/` (ADR-0006 § 4o), `evidence.sh` first runs `evidence-sync.sh`.
+  That **writes Neon** (mirror, embeddings, `evidence_sync`) and pushes store gauges to Grafana
+  Cloud. This is kept on purpose: the sync is idempotent, derives only from the Drive files, and
+  takes seconds.
+- **Still prompts:** `evidence-sync.sh`, `evidence-review.py` and `evidence-store.py` are not
+  allowed.
 
 ## Where things live in the repo
 
