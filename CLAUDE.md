@@ -10,10 +10,8 @@ Sibling projects: `ismailkattakath/agentic-nomad` (travel) and `ismailkattakath/
 
 ## Motto
 
-> Off-the-shelf over hand-rolled — and look before concluding nothing is off the shelf.
-> Proven patterns over reinvented wheels. Community Legos over proprietary monoliths.
-> One source of truth; a second copy is a bug with a delayed fuse.
-> Every choice carries its evidence and names the alternative it beat.
+The global `claude/CLAUDE.md` § Motto (kattakath/nix-config) applies, handles and all; it is the
+one copy. The ADRs below record each choice here and the alternative it beat.
 
 The stack and every rejected option: `docs/adr/0001-stack.md`. Where data and evidence live,
 and why the RAG is a cache: `docs/adr/0002-data-and-evidence.md`. The job schema, the claims
