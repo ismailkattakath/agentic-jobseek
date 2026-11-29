@@ -68,18 +68,24 @@ const ctx =
   `WHICH NATIVE GOOGLE DOCS USAGE AND NEVER DOCX ROUTE IS THE CORE." For you that means: never ` +
   `create a .docx and never write human-read Markdown into Drive. Your Markdown goes to OUT (scratch). ` +
   `The session publishes the reports as native Google Docs through Kattakath Workspace.`
-// Output-token budget per mode, a HARD stop: budget.spent() counts this turn's output tokens.
-// The caps are a judgement call, not a measurement (the 2026-11-28 runs were not metered); each
-// run returns its spend, so the first metered runs should replace them.
+// Output-token budget per mode, a HARD stop. budget.spent() counts the WHOLE turn's output tokens
+// (main loop included), so the guard measures from this workflow's start: on 2026-11-29 an
+// absolute check tripped at 2,502,427 after a sourcer that used 117,590 subagent tokens. In an
+// interactive session the delta still includes any main-loop output during the run; headless
+// (the weekly run) the main loop is idle while the workflow runs.
+// The caps are a judgement call, not a measurement; each run returns its spend, so the first
+// metered runs should replace them.
 const MODE = SMOKE ? 'smoke' : A.lite ? 'lite' : 'full'
 const BUDGET = { smoke: 100000, lite: 250000, full: 500000 }
 const CAP = A.maxOutputTokens || BUDGET[MODE]
+const BASE = budget.spent()
+const used = () => budget.spent() - BASE
 const guard = (where) => {
-  const spent = budget.spent()
+  const spent = used()
   if (spent > CAP) throw new Error(`token budget exceeded after ${where}: ${spent} > ${CAP} output tokens (mode=${MODE})`)
   log(`tokens after ${where}: ${spent}/${CAP} (mode=${MODE})`)
 }
-const tokens = () => ({ mode: MODE, spent: budget.spent(), cap: CAP })
+const tokens = () => ({ mode: MODE, spent: used(), cap: CAP })
 const run = (name, task, opts = {}) =>
   agent(
     `You are the \`${name}\` agent of the job-strategy team.\n` +
