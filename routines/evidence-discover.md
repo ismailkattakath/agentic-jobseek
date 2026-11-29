@@ -24,6 +24,19 @@ file plus a run file in the Drive inbox.
 | `JOBSEEK_GITLAB_TOKEN` | a read-only (`read_api`, expiring) GitLab token that `prepare.py` reads. **SECRET** — never echo, print or quote it |
 | `FASTEMBED_CACHE_PATH` | the cached nomic-embed-text-v1.5 model (setup script) |
 
+### Environment (`evidence-refresh`): its one documented home
+
+- **Setup script:** `routines/setup.sh` holds the whole script as code: the fastembed venv at
+  `/opt/fe`, the model in `/opt/fastembed-cache`, and the agent symlink. The UI's setup field
+  holds one line that runs it (the line is in the script's header).
+- **Network:** Limited network, plus package managers, plus `huggingface.co`,
+  `*.huggingface.co` and `*.hf.co` (ADR-0006 § 4b).
+- **Network secrets:** one per host.
+  - The `JOBSEEK_NEON_SQL_HOST` host carries the read-only role's connection string.
+  - The Grafana Cloud OTLP host carries the `Authorization` header.
+- **Variables:** the table above.
+- **Drift:** the UI is the live copy. After any change there, update this section in the same sitting.
+
 **Secrets — `JOBSEEK_HEARTBEAT_URL`, `JOBSEEK_INBOX_DROP_TOKEN`, `JOBSEEK_GITLAB_TOKEN`:** never
 echo them (the session log keeps every command's output). Check one only with
 `[ -n "$JOBSEEK_HEARTBEAT_URL" ] && echo set || echo unset`; only the scripts read them.
