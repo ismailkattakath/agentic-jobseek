@@ -46,4 +46,11 @@ Google app:
 A résumé, CV or cover-letter PDF is built with the **ats-safe-pdf** method:
 
 - Typst with `--pdf-standard ua-1`, as `scripts/theme-render.sh` does.
-- It must pass the plugin's `/pdf-check`.
+- It must pass the plugin's `/pdf-check`. The operator, verbatim: "that MUST BE the one being
+  used, especially when it is a resume, coverletter etc."
+- **Enforced in code:** `scripts/pdf-gate.py`, called by `scripts/final-check.py`.
+  - Every PDF in a role folder must pass fonts, veraPDF UA-1 and reading order, or the folder
+    never reaches "ready to apply".
+  - It fails closed when a tool is missing.
+  - Tests in `scripts/test/pdf-gate-test.py` cover a good PDF, a non-UA mutant, a stray PDF with
+    no markers, and missing tools. They run in the flake's project-gate.

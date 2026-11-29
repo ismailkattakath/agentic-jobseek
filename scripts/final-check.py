@@ -8,7 +8,10 @@ find the name, contacts, section headings and one date per role.
 
   FAIL (exit 1)  leftover placeholders, zero-width characters, name not the
                  first line, email/phone missing, a work entry with no date,
-                 no recognisable Experience/Skills/Education heading.
+                 no recognisable Experience/Skills/Education heading, or ANY PDF in
+                 the folder failing ats-safe-pdf's pdf-check (scripts/pdf-gate.py:
+                 fonts, veraPDF PDF/UA-1, reading order; fail closed when a tool
+                 is missing). A role reaches "ready to apply" only on exit 0.
   WARN           more pages than --max-pages (default 2), missing ATS keywords
                  is NOT checked here (the final-pass review does that).
 
@@ -18,6 +21,7 @@ zero-width spaces that no review agent caught; both are cheap to measure.
 """
 
 import argparse
+import importlib.util
 import glob
 import json
 import os
@@ -113,6 +117,17 @@ def main():
     add(not ph, "no placeholders", ", ".join(ph) or "none")
     zw = len(ZERO_WIDTH.findall(text))
     add(zw == 0, "no zero-width characters", str(zw))
+
+    # ats-safe-pdf gate (scripts/pdf-gate.py): EVERY PDF in the folder, fail closed.
+    spec = importlib.util.spec_from_file_location(
+        "pdf_gate",
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "pdf-gate.py"),
+    )
+    assert spec and spec.loader
+    gate = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gate)
+    for gpdf, ok, check, detail in gate.check_folder(folder):
+        add(ok, f"ats-safe-pdf {check}", f"{os.path.basename(gpdf)}: {detail}")
 
     print(f"final-check: {pdf}")
     for level, check, detail in results:

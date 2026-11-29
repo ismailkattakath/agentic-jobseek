@@ -100,6 +100,10 @@ The master is the published JSON Resume at `$JOBSEEK_MASTER_URL` (read it with `
    - **Cover-letter PDF** (only if a portal demands one): use the ats-safe-pdf method (Typst,
      `--pdf-standard ua-1`) and pass `/pdf-check`.
    - **Status:** update `<folder>/status.md` (stage, dates, next action, disclosed gaps).
+     **`stage: "ready to apply"` only after `scripts/final-check.py "<folder>"` exits 0.** Its
+     ats-safe-pdf gate (`scripts/pdf-gate.py`) checks every PDF in the folder: fonts, veraPDF
+     PDF/UA-1, and reading order. It fails closed when a tool is missing. A cover-letter PDF needs
+     a `<name>.pdf.markers` sidecar written from its source.
 
 ## Quick reference
 
