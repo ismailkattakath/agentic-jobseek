@@ -2,8 +2,7 @@
 
 ## Status
 
-Trial done. **Nothing is wired into the weekly run yet**: each Actor needs the operator's yes
-first (§ 4).
+Trial done. **The ATS jobs index is wired into the weekly sourcer** (operator yes, 2026-11-29; `.claude/agents/sourcer.md` step 2c, build 1.0.20, a $0.10 cap per run). Glassdoor is rejected; LinkedIn search stays opt-in per role.
 
 ## Context
 
