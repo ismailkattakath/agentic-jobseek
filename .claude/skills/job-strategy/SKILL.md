@@ -36,9 +36,12 @@ Definitions: `.claude/agents/<name>.md`. Orchestration: `.claude/workflows/job-s
      intake run once, not in every parallel agent.
    - `base/profile.md` must state the target, the floors and the deal-breakers. The agents read
      them from there; nothing about the target lives in this repo.
-2. **Dry run** on one role folder into a scratch dir:
-   `Workflow({name: 'job-strategy', args: {drive, out: <scratch>, repo, date, dryRun: true, scope: '<company>/<role>'}})`.
-   Then `scripts/strategy-check.py <scratch>`. Fix the procedure before a full run.
+2. **Smoke test** on one role folder into a scratch dir. This is the default after ANY change to
+   the workflow or an agent: 3 agents (sourcer, strategist draft, evidence auditor), not the 9-agent dry run:
+   `Workflow({name: 'job-strategy', args: {drive, out: <scratch>, repo, date, smoke: true, scope: '<company>/<role>'}})`.
+   Then `scripts/strategy-check.py <scratch> --lite`. The full team runs only on the weekly or
+   monthly schedule, or when the operator asks. Every mode stops when it exceeds its output-token
+   budget (`BUDGET` in the workflow; override with `maxOutputTokens`) and returns `tokens`.
 3. **Full run** into a fresh **scratch** dir. The agents' Markdown files are working files and
    the gate's input; they never go to Drive:
    `Workflow({name: 'job-strategy', args: {drive, out: <scratch>, scratch: <scratch>/.work, repo, date, minRoles: 10}})`.

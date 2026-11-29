@@ -99,7 +99,7 @@ THE RULE (verbatim, absolute): "ABSOLUTELY THERE SHOULD NEVER BE AN OVERRIDE TO 
 3. Publish the Apply List (and, in a full run, the strategy, shortlist and red-team reports) as native Google Docs DIRECTLY in the strategy/ folder, parentId = "${KATTAKATH_WS_TRUSTED_PARENTS}" (the one trusted outbox; never create a dated subfolder: its new id is untrusted and the headless write would be refused), titled "<Report> — $date", via drive_create_file + text/markdown. Check each with scripts/doc-render-check.py on its HTML export. A refused write prints "RESULT: FAIL publish" and stops.
 4. Google Tasks: for every role whose status.md has a next_action_due in the next 14 days, ensure one task exists in the "Job Search" list whose notes contain "Key: <company>/<role>#next_action_due". Create only missing ones; never delete or edit.
 5. Create ONE Gmail DRAFT to the operator (never send): subject "Job search weekly — $date", body = what changed, what is due this week, the Apply List link, anything that failed.
-6. Nothing is submitted to any portal and no email is sent. Print exactly "RESULT: OK" at the end.
+6. Nothing is submitted to any portal and no email is sent. Print the workflow's token use as one line, exactly "TOKENS: mode=<mode> spent=<spent> cap=<cap>" (from its returned tokens object; a budget breach throws, which is "RESULT: FAIL budget"). Then print exactly "RESULT: OK" at the end.
 EOF
 )"
 out="$(claude -p "$prompt" --permission-mode bypassPermissions 2>>"$log")"
@@ -108,6 +108,8 @@ printf '%s\n' "$out" >>"$log"
 rm -rf "$scratch"
 [ $rc -eq 0 ] || fail 2 run "claude -p exited $rc"
 result="$(printf '%s\n' "$out" | grep -E '^RESULT: ' | tail -1)"
+tokens="$(printf '%s\n' "$out" | grep -E '^TOKENS: ' | tail -1)"
+echo "$(date -u +%FT%TZ) ${tokens:-TOKENS: not reported}" >>"$log"
 case "$result" in
 "RESULT: OK") ;;
 "RESULT: FAIL connector") fail 1 preflight "Kattakath connector absent in the headless session" ;;

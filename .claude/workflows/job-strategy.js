@@ -10,7 +10,11 @@ export const meta = {
     { title: 'Revise', detail: 'every finding fixed, rebutted with evidence, or left open' },
   ],
 }
-// args: {drive, out, repo, date, dryRun?, scope?, minRoles?, agentTypes?}
+// args: {drive, out, repo, date, dryRun?, scope?, minRoles?, agentTypes?, lite?, smoke?, maxOutputTokens?}
+//   smoke  - wiring test for any workflow change: sourcer -> strategist draft -> evidence auditor on
+//            ONE role folder (scope), dry run implied, no pipeline auditor, no Drive writes
+//            (coordinator review, 2026-11-29: a 9-agent dry run on one posting was poor value)
+//   maxOutputTokens - overrides the per-mode output-token budget (BUDGET below)
 //   drive  - the job-search folder ($JOBSEEK_DRIVE_DIR, resolved by the caller)
 //   out    - this run's working folder: a SCRATCH dir, never Drive. Its Markdown is the input of
 //            scripts/strategy-check.py; the skill then publishes the four reports as native Google
@@ -23,7 +27,8 @@ export const meta = {
 // return value of the strategist: that keeps their review unanchored (ADR-0008 § 2).
 const A = args || {}
 for (const k of ['drive', 'out', 'repo', 'date']) if (!A[k]) throw new Error(`args.${k} is required`)
-const DRY = !!A.dryRun
+const SMOKE = !!A.smoke
+const DRY = SMOKE || !!A.dryRun
 const LIMIT = DRY ? 'smoke' : 'full'
 const SCOPE = DRY ? (A.scope || 'all') : 'all'
 const MIN_ROLES = DRY ? 1 : (A.minRoles || 10)
@@ -63,6 +68,18 @@ const ctx =
   `WHICH NATIVE GOOGLE DOCS USAGE AND NEVER DOCX ROUTE IS THE CORE." For you that means: never ` +
   `create a .docx and never write human-read Markdown into Drive. Your Markdown goes to OUT (scratch). ` +
   `The session publishes the reports as native Google Docs through Kattakath Workspace.`
+// Output-token budget per mode, a HARD stop: budget.spent() counts this turn's output tokens.
+// The caps are a judgement call, not a measurement (the 2026-11-28 runs were not metered); each
+// run returns its spend, so the first metered runs should replace them.
+const MODE = SMOKE ? 'smoke' : A.lite ? 'lite' : 'full'
+const BUDGET = { smoke: 100000, lite: 250000, full: 500000 }
+const CAP = A.maxOutputTokens || BUDGET[MODE]
+const guard = (where) => {
+  const spent = budget.spent()
+  if (spent > CAP) throw new Error(`token budget exceeded after ${where}: ${spent} > ${CAP} output tokens (mode=${MODE})`)
+  log(`tokens after ${where}: ${spent}/${CAP} (mode=${MODE})`)
+}
+const tokens = () => ({ mode: MODE, spent: budget.spent(), cap: CAP })
 const run = (name, task, opts = {}) =>
   agent(
     `You are the \`${name}\` agent of the job-strategy team.\n` +
@@ -75,10 +92,27 @@ const run = (name, task, opts = {}) =>
     },
   )
 
+if (SMOKE) {
+  if (!A.scope) throw new Error('smoke needs args.scope: one role folder')
+  phase('Research')
+  const s = await run('sourcer', 'SMOKE: wiring test, keep the sweep minimal. Return the files you wrote, the count of candidate roles kept, blocked boards, and a one-line note.', { phase: 'Research' })
+  if (!s) throw new Error('smoke: sourcer returned nothing')
+  guard('sourcer')
+  phase('Synthesis')
+  const d = await run('strategist', 'MODE=draft LITE=true SMOKE=true: one role only; cite approved rows from scripts/evidence.sh directly. Return the files you wrote, the number of shortlisted roles, and a one-line note.', { phase: 'Synthesis', label: 'strategist:draft' })
+  if (!d) throw new Error('smoke: strategist draft returned nothing')
+  guard('strategist')
+  phase('Red team')
+  const e = await run('evidence-auditor', 'Return the files you wrote, the number of findings, and a one-line note.', { phase: 'Red team' })
+  if (!e) throw new Error('smoke: evidence-auditor returned nothing')
+  return { smoke: true, dryRun: true, out: A.out, research: { sourcer: s }, draft: d, reviews: [e], tokens: tokens() }
+}
+
 phase('Pipeline')
 const pipe = await run('pipeline-auditor', 'Return the files you wrote, the folder count, anything blocked (e.g. GMAIL), and a one-line note.', { phase: 'Pipeline' })
 if (!pipe) throw new Error('pipeline-auditor returned nothing: pipeline truth runs first, so the run stops here')
 log(`pipeline: ${pipe.note}`)
+guard('pipeline')
 
 // lite (ADR-0009 weekly run): pipeline truth + a fresh sweep + the strategist's draft. Market intel,
 // positioning and the red team are the monthly full run's job; lite trades their depth for ~1/3
@@ -100,6 +134,7 @@ log(`research: sourcer=${src ? src.count : 'FAILED'}` + (LITE ? ' (lite: no mark
 phase('Synthesis')
 const draft = await run('strategist', `MODE=draft${LITE ? ' LITE=true: market.md and positioning.md are absent; cite approved rows from scripts/evidence.sh directly and keep the previous strategy.md lane unless pipeline.md or sourced.md changes it' : ''}. Return the files you wrote, the number of shortlisted roles, and a one-line note.`, { phase: 'Synthesis', label: 'strategist:draft' })
 if (!draft) throw new Error('strategist draft returned nothing')
+guard('draft')
 if (LITE) {
   // Lite keeps ONE blind reviewer, the evidence auditor: the evidence gate is the system's core
   // promise (coordinator review, 2026-11-29). The hiring-manager and comp skeptics run monthly.
@@ -107,8 +142,9 @@ if (LITE) {
   const ev = await run('evidence-auditor', 'Return the files you wrote, the number of findings, and a one-line note.', { phase: 'Red team' })
   if (!ev) throw new Error('evidence-auditor returned nothing: a lite run never publishes an unaudited shortlist')
   phase('Revise')
+  guard('evidence-auditor')
   const rev = await run('strategist', 'MODE=revise LITE=true: only review-evidence.md exists; rule every EV finding. Return the counts of fixed, rebutted and open findings, the open findings one line each, and the files you wrote.', { phase: 'Revise', label: 'strategist:revise', schema: REVISED })
-  return { lite: true, dryRun: DRY, out: A.out, pipeline: pipe, research: { sourcer: src }, draft, reviews: [ev], revised: rev }
+  return { lite: true, dryRun: DRY, out: A.out, pipeline: pipe, research: { sourcer: src }, draft, reviews: [ev], revised: rev, tokens: tokens() }
 }
 
 phase('Red team')
@@ -116,6 +152,7 @@ const reviews = await parallel(['hm-skeptic', 'evidence-auditor', 'comp-skeptic'
   run(name, 'Return the files you wrote, the number of findings, and a one-line note.', { phase: 'Red team' })))
 const missing = ['hm-skeptic', 'evidence-auditor', 'comp-skeptic'].filter((_, i) => !reviews[i])
 if (missing.length) log(`red team: NO REVIEW from ${missing.join(', ')}; the revision rules on what exists`)
+guard('red team')
 
 phase('Revise')
 const revised = await run('strategist', 'MODE=revise. Return the counts of fixed, rebutted and open findings, the open findings one line each, and the files you wrote.', { phase: 'Revise', label: 'strategist:revise', schema: REVISED })
@@ -128,4 +165,5 @@ return {
   draft,
   reviews: reviews.map((r, i) => r || { missing: ['hm-skeptic', 'evidence-auditor', 'comp-skeptic'][i] }),
   revised,
+  tokens: tokens(),
 }
