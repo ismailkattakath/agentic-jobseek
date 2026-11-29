@@ -57,6 +57,7 @@ Google app:
 | `posting.md`, `job.json` | `extract-posting.py`, `job-validate.py`, `job-evidence.sh` |
 | `evidence.md` | written by `job-evidence.sh` |
 | `base/profile.md`, `base/application-profile.md` | tool inputs read by the agents |
+| `discovery/searches.md`, `discovery/watchlist.md` | the sourcer's sweep terms and `watchlist-feed.py`'s company list |
 | `evidence/*.jsonl` | the evidence scripts |
 | `runs/weekly-<date>.log` | a plain-text machine log written by `scripts/weekly-strategy.sh` (not Markdown) |
 
