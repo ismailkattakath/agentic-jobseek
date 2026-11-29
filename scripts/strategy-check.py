@@ -68,9 +68,13 @@ def main() -> int:
         fails.append(f"shortlist has {roles} role URLs, needs {a.min_roles}")
 
     red = out / "redteam.md"
+    if not red.is_file():
+        fails.append(
+            "redteam.md missing (the revision has not run, so no finding is ruled)"
+        )
     rows = [
         ln
-        for ln in red.read_text().splitlines()
+        for ln in (red.read_text().splitlines() if red.is_file() else [])
         if re.search(r"\b(HM|EV|CM)-\d+\b", ln)
     ]
     for p in ("EV",) if a.lite else ("HM", "EV", "CM"):
