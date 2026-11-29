@@ -50,6 +50,9 @@
         let
           # What scripts/theme-render.sh reads as $HOUSE_STYLE. ONE binding for the devShell AND the gate.
           houseStyle = "${kattakath-skills}/plugins/house-style/skills/house-style";
+          # What scripts/pdf-gate.py reads as $ATS_SAFE_PDF: ats-safe-pdf's pdf-check scripts, from
+          # the same pin. ONE binding for the devShell AND the gate.
+          atsSafePdf = "${kattakath-skills}/plugins/ats-safe-pdf/skills/ats-safe-pdf";
 
           gateSrc = lib.fileset.toSource {
             root = ./.;
@@ -70,6 +73,7 @@
               poppler-utils
               (python3.withPackages (ps: [ ps.jsonschema ]))
               typst
+              verapdf
               shellcheck
               gh
               git
@@ -83,6 +87,8 @@
               "pdftotext"
               "python3"
               "typst"
+              "verapdf"
+              "pdffonts"
               "shellcheck"
               "gh"
               "git"
@@ -91,6 +97,7 @@
             # .envrc.local, which the generated .envrc sources before `use flake`.
             shellHook = ''
               export HOUSE_STYLE=${houseStyle}
+              export ATS_SAFE_PDF=${atsSafePdf}
               [ -n "''${JOBSEEK_DRIVE_DIR:-}" ] || echo "agentic-jobseek: JOBSEEK_DRIVE_DIR is unset (set it in .envrc.local; README § Install)"
             '';
           };
@@ -184,6 +191,9 @@
                 python3 scripts/theme-check.py theme/test/sample.resume.json sample.pdf
                 verapdf --flavour ua1 --format text sample.pdf > vera.txt
                 grep -q '^PASS' vera.txt || { cat vera.txt >&2; exit 1; }
+                # The ats-safe-pdf gate (scripts/pdf-gate.py): pass, mutants fail, fail closed.
+                export ATS_SAFE_PDF=${atsSafePdf}
+                python3 scripts/test/pdf-gate-test.py
                 touch "$out"
               '';
         };
