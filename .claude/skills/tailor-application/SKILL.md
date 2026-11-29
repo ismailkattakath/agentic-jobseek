@@ -86,6 +86,11 @@ The master is the published JSON Resume at `$JOBSEEK_MASTER_URL` (read it with `
    scores the filename (ADR-0005 §6).
 7. **Final pass** — follow [`final-pass.md`](final-pass.md): the deterministic gate, then
    three parallel reviewers whose edits pass the same evidence gate.
+7a. **Backing Doc.** Record each résumé line → its approved doc_id(s) → tier (or "master résumé")
+   in a table. Draft it in scratch and publish it as a native Google Doc, "Backing — <Company>
+   <Role>", in the role folder, linked from `status.md` § Documents. A later re-tailor publishes a
+   fresh Backing Doc and points the link at it. **Never a `backing.md` in Drive**
+   (`rules/google-workspace-first.md`; migrated 2026-11-29).
 8. **Follow-ons (optional):**
    - **ATS score:** global `resume-ats-optimizer` on `jsonresume text --path <folder>/resume.json`
      plus the posting. Add a keyword only if `evidence.sh` confirms it.
