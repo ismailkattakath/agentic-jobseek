@@ -39,6 +39,9 @@ Definitions: `.claude/agents/<name>.md`. Orchestration: `.claude/workflows/job-s
 3. **Full run** into `$JOBSEEK_DRIVE_DIR/strategy/<date>/`:
    `Workflow({name: 'job-strategy', args: {drive, out, repo, date, minRoles: 10}})`.
    Pass `agentTypes: true` only when the session has loaded `.claude/agents/`.
+   Pass `repo` as the main checkout, not a session worktree: on 2026-11-28 a worktree-isolated
+   session refused `source .envrc.local`, so one reviewer ran without `evidence.sh` and fell
+   back to keyword search over `approved.jsonl`.
 4. **Gate in code:** `scripts/strategy-check.py "$OUT" --min-roles 10` must PASS. An agent never
    grades this gate.
 5. **Apply, in this session** (drafts only):
