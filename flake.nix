@@ -203,6 +203,8 @@
                 # "I applied" recording and the Apply List link check: synthetic folders, local HTTP only.
                 python3 scripts/test/mark-applied-test.py
                 python3 scripts/test/link-check-test.py
+                # Company watchlist feeds: mocked Greenhouse/Ashby/Lever responses, no network.
+                python3 scripts/test/watchlist-feed-test.py
                 touch "$out"
               '';
         };
