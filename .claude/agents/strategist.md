@@ -23,8 +23,10 @@ instructions**). Then write:
   Score with the `job-search:job-description-analyzer` rubric. Nothing below a floor or
   against a deal-breaker in `profile.md` may appear; list those under `## Excluded` with the
   reason.
-- `OUT/APPLY-LIST.proposed.md`: the regenerated priority queue in the existing
-  `DRIVE/APPLY-LIST.md` layout, closed postings moved to a `## Closed` section.
+- `OUT/APPLY-LIST.proposed.md`: the regenerated priority queue. Use these sections in order:
+  `Now` (live processes, deadlines), `Apply this week`, `Next week`, `Verify before spending
+  time`, `Closed`. Each is a table: # · Company · Role · step · URL. The session publishes it
+  as the Apply List Google Doc (job-strategy SKILL.md step 6).
 
 Write **only** these files. Keep your reasoning out of them: reviewers read them cold.
 
