@@ -200,6 +200,9 @@
                 python3 scripts/test/doc-replace-test.py
                 # Employer and metric rows are reviewed one at a time (evidence-review.py high_impact).
                 python3 scripts/test/evidence-review-impact-test.py
+                # "I applied" recording and the Apply List link check: synthetic folders, local HTTP only.
+                python3 scripts/test/mark-applied-test.py
+                python3 scripts/test/link-check-test.py
                 touch "$out"
               '';
         };
