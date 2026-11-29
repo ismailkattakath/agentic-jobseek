@@ -57,9 +57,16 @@ Definitions: `.claude/agents/<name>.md`. Orchestration: `.claude/workflows/job-s
    - `status.md` edits from § Proposed status.md edits.
 6. **Publish as native Google Docs**, through the Kattakath Workspace connector only:
    - One Doc each for `strategy.md`, `shortlist.md`, `redteam.md` and `APPLY-LIST.proposed.md`.
+   - **The Apply List opens with the usage guide's link.** Find the guide at publish time:
+     `drive_search_files`, `title = 'How to Use the Job Search System' and trashed = false`. Put
+     its link on the first line under the title: `Using this system: [How to Use the Job Search
+     System](<url>)`. Derive the link every run; never store it in the repo. If no guide is found,
+     publish without the link and say so in the run's summary.
+   - Lint each file first: `scripts/doc-render-check.py --lint <file.md>` (`<word>` text is
+     stripped by the import; use `[word]`).
    - Each is a `drive_create_file` call: `title` (for example "Shortlist — <date>"), `parentId` (the
-     Drive folder `strategy/<date>/`; find its id with `drive_search_files`), `textContent` (the
-     Markdown) and `contentMimeType: text/markdown`.
+     `strategy/` outbox folder itself, the one trusted parent; never a dated subfolder),
+     `textContent` (the Markdown) and `contentMimeType: text/markdown`.
    - Drive converts the Markdown into a native Doc with real headings and tables. There is no
      `.docx`, no base64 and no file bytes: the operator ruled out the `.docx` route (2026-11-28).
    - `docs_update_doc` is not the route. On 2026-11-28 it returned "Document not found" for every

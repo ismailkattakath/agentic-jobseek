@@ -17,6 +17,7 @@ import base64
 import importlib.util
 import json
 import os
+import subprocess
 import sys
 import tempfile
 
@@ -27,6 +28,7 @@ spec = importlib.util.spec_from_file_location(
 assert spec and spec.loader
 drc = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(drc)
+DRC = os.path.join(ROOT, "scripts", "doc-render-check.py")
 
 GOOD = (
     "<html><head><style>.c1{color:red}</style></head><body>"
@@ -78,6 +80,34 @@ def main():
         )
         if not ok:
             fails.append("json input")
+        # Angle-bracket placeholders: the import strips <word> as HTML (2026-11-29).
+        lint_cases = [
+            ("lint: bare placeholder", "Run Tailor <company> now.\n", ["company"]),
+            ("lint: code span kept", "Run `tailor <company>` now.\n", []),
+            ("lint: fence kept", "```\nscripts/x.sh <folder>\n```\n", []),
+            ("lint: autolink kept", "See <https://example.com/x>.\n", []),
+            ("lint: square brackets", "Run Tailor [company] now.\n", []),
+        ]
+        for name, md, want in lint_cases:
+            got = drc.angle_tokens(md)
+            ok = got == want
+            print(f"  {'ok  ' if ok else 'FAIL'}  {name}: {got}")
+            if not ok:
+                fails.append(name)
+        # --source: the token's text missing from the export is a FAIL.
+        src = os.path.join(tmp, "src.md")
+        open(src, "w").write("Tailor <company> today.\n")
+        exp = os.path.join(tmp, "stripped.html")
+        open(exp, "w").write("<html><body><p>Tailor  today.</p></body></html>")
+        r = subprocess.run(
+            [sys.executable, "-I", DRC, "--source", src, exp],
+            capture_output=True,
+            text=True,
+        )
+        ok = r.returncode == 1 and "stripped" in r.stdout
+        print(f"  {'ok  ' if ok else 'FAIL'}  --source: stripped token caught")
+        if not ok:
+            fails.append("--source")
     print(
         "doc-render-check-test: "
         + ("PASS" if not fails else f"{len(fails)} failure(s)")

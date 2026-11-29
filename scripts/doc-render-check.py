@@ -56,15 +56,65 @@ def check(path):
     return title, fails, bold
 
 
-def main():
+# Drive's Markdown import treats <word> as HTML and drops it: "Tailor <company>" became
+# "Tailor " (measured 2026-11-29 on the usage guide). Code spans and fences keep it literally.
+ANGLE = re.compile(r"<(/?[A-Za-z][^<>\n]*)>")
+
+
+def angle_tokens(md):
+    """Unescaped <...> outside code, i.e. text the import would strip. Autolinks
+    (<https://...>, <a@b>) render as links, so they are allowed."""
+    md = re.sub(r"```.*?```|~~~.*?~~~", "", md, flags=re.S)
+    md = re.sub(r"`[^`\n]*`", "", md)
+    return [
+        t
+        for t in ANGLE.findall(md)
+        if not re.match(r"(https?|mailto):|[^\s@]+@[^\s@]+$", t)
+    ]
+
+
+def lint(paths):
+    """Pre-publish: refuse Markdown whose <placeholder> text the import would strip."""
     bad = 0
-    for p in sys.argv[1:]:
+    for p in paths:
+        toks = angle_tokens(open(p, encoding="utf-8").read())
+        bad += bool(toks)
+        shown = ", ".join(f"<{t}>" for t in sorted(set(toks))[:8])
+        print(
+            f"{'FAIL' if toks else 'PASS'}  {p}"
+            + (
+                f"  {len(toks)} angle-bracket token(s) the import strips: {shown}; use [placeholder] or a code span"
+                if toks
+                else ""
+            )
+        )
+    print(f"doc-render-check --lint: {len(paths) - bad}/{len(paths)} PASS")
+    return 1 if bad else 0
+
+
+def main():
+    if sys.argv[1:2] == ["--lint"]:
+        sys.exit(lint(sys.argv[2:]))
+    bad = 0
+    src = None
+    args = sys.argv[1:]
+    if args[:1] == ["--source"]:
+        src, args = args[1], args[2:]
+    toks = angle_tokens(open(src, encoding="utf-8").read()) if src else []
+    for p in args:
         title, fails, bold = check(p)
+        if toks:
+            text = text_of(p)[1]
+            lost = sorted({t for t in toks if t not in text})
+            if lost:
+                fails.append(
+                    "stripped <…> text: " + ", ".join(f"<{t}>" for t in lost[:8])
+                )
         bad += bool(fails)
         print(
             f"{'FAIL' if fails else 'PASS'}  {title}  ({bold} bold spans){'  ' + ', '.join(fails) if fails else ''}"
         )
-    print(f"doc-render-check: {len(sys.argv) - 1 - bad}/{len(sys.argv) - 1} PASS")
+    print(f"doc-render-check: {len(args) - bad}/{len(args)} PASS")
     sys.exit(1 if bad else 0)
 
 

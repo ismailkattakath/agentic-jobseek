@@ -13,6 +13,10 @@ cover letter, research notes, interview prep, the backing map, the facts sheet, 
 reports and the apply list. Each is created in **one** call to the Kattakath Workspace connector, the hub for every
 Google app:
 
+- **Lint first:** `scripts/doc-render-check.py --lint <file.md>`. The import treats `<word>` as
+  HTML and DROPS it: "Tailor <company>" became "Tailor " on 2026-11-29. Write placeholders as
+  `[company]` or in a code span. After publishing, `--source <file.md> <export>` also fails when
+  such text is missing from the Doc.
 - **Tool:** `drive_create_file`.
 - **Fields:** `title`, `parentId` (the Drive folder), `textContent` (the Markdown) and
   `contentMimeType: "text/markdown"`.
