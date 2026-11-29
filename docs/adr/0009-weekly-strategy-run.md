@@ -58,8 +58,10 @@ exits non-zero:
    - one Gmail draft to the operator: what changed, what is due, what failed.
 5. **Fail loudly.** Any failure exits non-zero, so launchd logs it, and it:
    - shows a macOS notification (`osascript display notification`);
-   - pings a dead man's switch at `<heartbeat>/fail`, which an alert fires on. A run that never
-     starts also alerts, because the success ping never comes;
+   - exits non-zero, so nix-config's runitor wrapper pings the healthchecks.io check
+     `jobseek-weekly` at `/fail` (period 7 d, grace 6 h). A run that never starts also alerts,
+     because the success ping never comes. runitor is the ONLY pinger: it holds the fleet's one
+     ping key, and the script has no heartbeat of its own (one source, 2026-11-29);
    - writes the failure into the Gmail draft, if the draft step is still reachable.
 
 ### 3.2 One guard change: a trusted folder for headless Drive creates (kattakath/skills)
@@ -106,8 +108,8 @@ refuse every ask. **Shipped** in kattakath-workspace 3.7.0 (kattakath/skills `b8
   `scripts/weekly-strategy.sh`, with `StartCalendarInterval` Weekday 1, Hour 7, Minute 0
   (local time).
 - **Environment:** the same `.envrc.local` values the shell uses (Drive dir, master URL, DB secret
-  name), plus `KATTAKATH_WS_TRUSTED_PARENTS` and the heartbeat URL, held as a Keychain item name,
-  never as a value.
+  name), plus `KATTAKATH_WS_TRUSTED_PARENTS`, all from `.envrc.local`, which the script sources.
+  The launchd unit passes PATH only, no values (nix-config `db105bc6`).
 - **Logs:** to a Drive-hosted run-log folder, not `~/.local/state` (global rule: run logs with
   figures go to Drive).
 - **Missed runs:** `RunAtLoad` false. A sleeping Mac runs it on wake, since launchd coalesces

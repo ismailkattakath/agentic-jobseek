@@ -12,9 +12,9 @@
 # Contract (nix-config relies on it):
 #   It sources <repo>/.envrc.local ITSELF; the launchd agent passes no environment.
 #   Exit 0 published · 1 preflight failed · 2 run or gate failed · 3 publish refused.
-#   Heartbeat: the Keychain item NAMED in $JOBSEEK_WEEKLY_HEARTBEAT_SECRET (default
-#   jobseek-weekly-heartbeat-url) holds the URL; it is read under `secret exec` and never printed.
-#   Success pings <url>; any failure pings <url>/fail and shows a macOS notification.
+#   Heartbeat: NOT here. nix-config's wrapper runs this script under runitor with the fleet's one
+#   ping key (healthchecks.io check jobseek-weekly): start, success on exit 0, /fail on non-zero.
+#   A second pinger here would need a second copy of that key. Any failure shows a notification.
 #   Run log: $JOBSEEK_DRIVE_DIR/runs/weekly-<date>.log (a machine log, not a human document).
 #
 # The operator's rule (verbatim, absolute, .claude/rules/google-workspace-first.md): "ABSOLUTELY
@@ -59,15 +59,8 @@ fail() { # fail <exit-code> <stage> <message>
   [ -d "$log_dir" ] && echo "$(date -u +%FT%TZ) FAIL [$stage] $msg" >>"$log"
   if [ "$dry" -eq 0 ]; then
     osascript -e "display notification \"$stage: $msg\" with title \"Job search weekly run FAILED\"" 2>/dev/null || true
-    ping_heartbeat /fail
   fi
   exit "$code"
-}
-ping_heartbeat() { # the URL lives in the Keychain; `secret exec` keeps it out of argv and logs
-  local item="${JOBSEEK_WEEKLY_HEARTBEAT_SECRET:-jobseek-weekly-heartbeat-url}"
-  command -v secret >/dev/null 2>&1 || return 0
-  # shellcheck disable=SC2016  # $HB is expanded by the inner shell, inside `secret exec`.
-  secret exec HB="$item" -- sh -c 'curl -fsS -m 10 -o /dev/null "$HB$0"' "${1:-}" 2>/dev/null || true
 }
 
 # --- 1. preflight: every hard dependency, before any agent starts ---
@@ -117,5 +110,4 @@ case "$result" in
 esac
 
 echo "$(date -u +%FT%TZ) OK mode=$mode" >>"$log"
-ping_heartbeat ""
 exit 0
