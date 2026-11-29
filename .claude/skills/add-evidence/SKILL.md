@@ -11,6 +11,8 @@ description: >
 
 # Add evidence
 
+> **Google Workspace first (operator, verbatim, absolute):** "ABSOLUTELY THERE SHOULD NEVER BE AN OVERRIDE TO MY KATTAKAKATH GOOGLE WORKSPACE FIRST RULE UNDER NO CIRCUMSTANCES, AMONG WHICH NATIVE GOOGLE DOCS USAGE AND NEVER DOCX ROUTE IS THE CORE." Every human-read document this skill makes is a native Google Doc: `.claude/rules/google-workspace-first.md`.
+
 The three JSONL files in Drive (`evidence/{approved,pending,rejected}.jsonl`) are the source;
 the `evidence` table is a cache that `scripts/evidence-sync.sh` mirrors from them (ADR-0007).
 **Never write to the table directly** — a row that exists only in the cache is lost on the

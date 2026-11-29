@@ -10,6 +10,8 @@ argument-hint: "[company/role ...] [--scope enterprise|personal-project|oss-cont
 
 # Backfill applications
 
+> **Google Workspace first (operator, verbatim, absolute):** "ABSOLUTELY THERE SHOULD NEVER BE AN OVERRIDE TO MY KATTAKAKATH GOOGLE WORKSPACE FIRST RULE UNDER NO CIRCUMSTANCES, AMONG WHICH NATIVE GOOGLE DOCS USAGE AND NEVER DOCX ROUTE IS THE CORE." Every human-read document this skill makes is a native Google Doc: `.claude/rules/google-workspace-first.md`.
+
 **Arguments**
 - None → every folder under `$JOBSEEK_DRIVE_DIR/applications/`.
 - `company/role` slugs → only those (e.g. `acme-corp/staff-engineer`).
@@ -28,8 +30,11 @@ argument-hint: "[company/role ...] [--scope enterprise|personal-project|oss-cont
 
 1. `posting.md` present and non-empty? No → skip, note "no posting captured".
 2. Run the `tailor-application` skill on it: evidence per requirement → tailor from the
-   master → validate → render → regenerate `cover-letter.md` from retrieved
-   `contribution` / `hard_problem` / `unique_strength` docs → append a `status.md` log line
+   master → validate → render → regenerate the cover letter from retrieved
+   `contribution` / `hard_problem` / `unique_strength` docs. Publish it as a **native Google
+   Doc** (Kattakath Workspace `drive_create_file`, `text/markdown`; never a `.docx`, never
+   Markdown in Drive; `rules/google-workspace-first.md`) and link it from `status.md`
+   § Documents → append a `status.md` log line
    (`<today> — backfilled: evidence-grounded tailor`).
 3. Record: bullets changed · keywords added (each with its backing title) · true-but-omitted
    strengths surfaced · **gaps** the store cannot back · the PDF path.

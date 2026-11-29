@@ -11,6 +11,8 @@ description: >
 
 # Tailor an application
 
+> **Google Workspace first (operator, verbatim, absolute):** "ABSOLUTELY THERE SHOULD NEVER BE AN OVERRIDE TO MY KATTAKAKATH GOOGLE WORKSPACE FIRST RULE UNDER NO CIRCUMSTANCES, AMONG WHICH NATIVE GOOGLE DOCS USAGE AND NEVER DOCX ROUTE IS THE CORE." Every human-read document this skill makes is a native Google Doc: `.claude/rules/google-workspace-first.md`.
+
 The role folder is `$JOBSEEK_DRIVE_DIR/applications/<company>/<role>/` — call it `<folder>`.
 The master is the published JSON Resume at `$JOBSEEK_MASTER_URL` (read it with `curl -fsS "$JOBSEEK_MASTER_URL"`); never edit it here. A correction to the master is its own change, recorded in its `meta.notes`.
 
@@ -89,8 +91,14 @@ The master is the published JSON Resume at `$JOBSEEK_MASTER_URL` (read it with `
      plus the posting. Add a keyword only if `evidence.sh` confirms it.
    - **Cover letter:** pull the strongest role-relevant docs
      (`scripts/evidence.sh "<role theme>" --types contribution,hard_problem,unique_strength --full`),
-     then the global `cover-letter-generator`, so every proof point cites real work →
-     `<folder>/cover-letter.md`.
+     then the global `cover-letter-generator`, so every proof point cites real work.
+     Draft it in a scratch dir, then publish it as a **native Google Doc** in the role folder
+     ("Cover Letter — <Company> <Role>"). Use Kattakath Workspace `drive_create_file` with
+     `textContent` and `contentMimeType: text/markdown`. Link it from `status.md` § Documents.
+     **Never a `.docx`, never `cover-letter.md` in Drive** (`rules/google-workspace-first.md`).
+     Research notes and interview prep follow the same route.
+   - **Cover-letter PDF** (only if a portal demands one): use the ats-safe-pdf method (Typst,
+     `--pdf-standard ua-1`) and pass `/pdf-check`.
    - **Status:** update `<folder>/status.md` (stage, dates, next action, disclosed gaps).
 
 ## Quick reference

@@ -9,7 +9,8 @@ live here. No → data, it goes to its ONE home under `$JOBSEEK_DRIVE_DIR`
 | Fact | Its one home |
 |---|---|
 | Résumé content, employers, titles, dates, metrics | the master at `$JOBSEEK_MASTER_URL` (published, one copy) and each role's `resume.json` |
-| A posting, research notes, a cover letter | the role folder |
+| A posting | the role folder's `posting.md` and `job.json` (script-parsed) |
+| Research notes, a cover letter, interview prep | **native Google Docs** in the role folder, linked from `status.md` (`google-workspace-first.md`) |
 | Where an application stands | the role folder's `status.md` |
 | What work actually exists | `evidence/{approved,pending,rejected}.jsonl` — the pgvector table `evidence` is synced from them and holds no fact of its own |
 
