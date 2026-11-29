@@ -26,7 +26,7 @@ one sync, `doc_id` identity: `docs/adr/0007-evidence-review-at-point-of-use.md` 
 ADR-0006 § 1.3 and its whole-file apply). The STRATEGY stage — an SME agent team, pipeline truth
 first, a blind red team, the gate in code: `docs/adr/0008-job-strategy-team.md`.
 
-## Architecture — four stages, one gate
+## Architecture — stages and one gate
 
 | Stage | Components | Writes to |
 |---|---|---|
