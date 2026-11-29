@@ -100,7 +100,16 @@ log(`research: sourcer=${src ? src.count : 'FAILED'}` + (LITE ? ' (lite: no mark
 phase('Synthesis')
 const draft = await run('strategist', `MODE=draft${LITE ? ' LITE=true: market.md and positioning.md are absent; cite approved rows from scripts/evidence.sh directly and keep the previous strategy.md lane unless pipeline.md or sourced.md changes it' : ''}. Return the files you wrote, the number of shortlisted roles, and a one-line note.`, { phase: 'Synthesis', label: 'strategist:draft' })
 if (!draft) throw new Error('strategist draft returned nothing')
-if (LITE) return { lite: true, dryRun: DRY, out: A.out, pipeline: pipe, research: { sourcer: src }, draft }
+if (LITE) {
+  // Lite keeps ONE blind reviewer, the evidence auditor: the evidence gate is the system's core
+  // promise (coordinator review, 2026-11-29). The hiring-manager and comp skeptics run monthly.
+  phase('Red team')
+  const ev = await run('evidence-auditor', 'Return the files you wrote, the number of findings, and a one-line note.', { phase: 'Red team' })
+  if (!ev) throw new Error('evidence-auditor returned nothing: a lite run never publishes an unaudited shortlist')
+  phase('Revise')
+  const rev = await run('strategist', 'MODE=revise LITE=true: only review-evidence.md exists; rule every EV finding. Return the counts of fixed, rebutted and open findings, the open findings one line each, and the files you wrote.', { phase: 'Revise', label: 'strategist:revise', schema: REVISED })
+  return { lite: true, dryRun: DRY, out: A.out, pipeline: pipe, research: { sourcer: src }, draft, reviews: [ev], revised: rev }
+}
 
 phase('Red team')
 const reviews = await parallel(['hm-skeptic', 'evidence-auditor', 'comp-skeptic'].map((name) => () =>

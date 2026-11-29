@@ -36,7 +36,7 @@ def main() -> int:
     ap.add_argument(
         "--lite",
         action="store_true",
-        help="a lite run (ADR-0009) has no red team: skip the redteam.md checks",
+        help="a lite run (ADR-0009) has only the evidence auditor: check EV- findings, skip HM-/CM-",
     )
     a = ap.parse_args()
     drive = os.environ.get("JOBSEEK_DRIVE_DIR")
@@ -68,16 +68,12 @@ def main() -> int:
         fails.append(f"shortlist has {roles} role URLs, needs {a.min_roles}")
 
     red = out / "redteam.md"
-    rows = (
-        []
-        if a.lite
-        else [
-            ln
-            for ln in red.read_text().splitlines()
-            if re.search(r"\b(HM|EV|CM)-\d+\b", ln)
-        ]
-    )
-    for p in () if a.lite else ("HM", "EV", "CM"):
+    rows = [
+        ln
+        for ln in red.read_text().splitlines()
+        if re.search(r"\b(HM|EV|CM)-\d+\b", ln)
+    ]
+    for p in ("EV",) if a.lite else ("HM", "EV", "CM"):
         mine = [ln for ln in rows if re.search(rf"\b{p}-\d+\b", ln)]
         ruled = [ln for ln in mine if RULING.search(ln)]
         opened = [ln for ln in mine if re.search(r"\bopen\b", ln, re.I)]

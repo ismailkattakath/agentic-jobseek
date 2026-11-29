@@ -44,6 +44,9 @@ if [ -f "$repo/.envrc.local" ]; then
   # shellcheck disable=SC1091
   . "$repo/.envrc.local"
 fi
+# Hooks read process.env, not the shell: export what the claude child and its guard need, even if
+# .envrc.local set it without `export` (C10 carve-out, kattakath-workspace >= 3.7.0).
+export JOBSEEK_DRIVE_DIR JOBSEEK_MASTER_URL JOBSEEK_DB_SECRET KATTAKATH_WS_TRUSTED_PARENTS 2>/dev/null || true
 date="$(date +%F)"
 dom="$(date +%d)"
 [ "$mode" = auto ] && { [ "${dom#0}" -le 7 ] && mode=full || mode=lite; }
@@ -93,7 +96,7 @@ THE RULE (verbatim, absolute): "ABSOLUTELY THERE SHOULD NEVER BE AN OVERRIDE TO 
 0. If no mcp__claude_ai_Kattakath_Workspace__* tool is available (ToolSearch "+Kattakath_Workspace drive"), print exactly "RESULT: FAIL connector" and stop.
 1. Follow .claude/skills/job-strategy/SKILL.md. Run the job-strategy Workflow with args {drive: "$JOBSEEK_DRIVE_DIR", out: "$scratch/out", scratch: "$scratch/work", repo: "$repo", date: "$date", minRoles: 10, lite: $([ "$mode" = lite ] && echo true || echo false)}.
 2. Gate: python3 -I scripts/strategy-check.py "$scratch/out" --min-roles 10 $([ "$mode" = lite ] && echo --lite). On FAIL print "RESULT: FAIL gate" and stop.
-3. Publish the Apply List (and, in a full run, the strategy, shortlist and red-team reports) as native Google Docs into the Drive folder strategy/$date/ (create it under strategy/ if missing) via drive_create_file + text/markdown. Check each with scripts/doc-render-check.py on its HTML export. A refused write prints "RESULT: FAIL publish" and stops.
+3. Publish the Apply List (and, in a full run, the strategy, shortlist and red-team reports) as native Google Docs DIRECTLY in the strategy/ folder, parentId = "${KATTAKATH_WS_TRUSTED_PARENTS}" (the one trusted outbox; never create a dated subfolder: its new id is untrusted and the headless write would be refused), titled "<Report> — $date", via drive_create_file + text/markdown. Check each with scripts/doc-render-check.py on its HTML export. A refused write prints "RESULT: FAIL publish" and stops.
 4. Google Tasks: for every role whose status.md has a next_action_due in the next 14 days, ensure one task exists in the "Job Search" list whose notes contain "Key: <company>/<role>#next_action_due". Create only missing ones; never delete or edit.
 5. Create ONE Gmail DRAFT to the operator (never send): subject "Job search weekly — $date", body = what changed, what is due this week, the Apply List link, anything that failed.
 6. Nothing is submitted to any portal and no email is sent. Print exactly "RESULT: OK" at the end.

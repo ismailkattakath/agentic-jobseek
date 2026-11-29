@@ -44,12 +44,16 @@ exits non-zero:
    starts.
 2. **Weekly lite, not the full team.** A full run cost about 1.6M subagent tokens (2026-11-28). The
    weekly run uses `claude -p` with the job-strategy skill in **lite** mode: the pipeline auditor,
-   the sourcer, then the strategist's draft of the shortlist and the Apply List. Market intel,
-   positioning and the red team run **monthly** (first Monday), or on demand.
+   the sourcer, the strategist's draft, then **one blind reviewer, the evidence auditor**, and the
+   strategist's revision. The evidence gate is the system's core promise, so it is never skipped
+   (coordinator review, 2026-11-29). Market intel, positioning and the hiring-manager and comp
+   skeptics run **monthly** (first Monday), or on demand.
 3. **The gate runs in code:** `scripts/strategy-check.py` on the scratch output.
 4. **Publish:**
-   - the Apply List Doc (`drive_create_file`, `text/markdown`, into `strategy/<date>/`), checked with
-     `scripts/doc-render-check.py` on its HTML export;
+   - the Apply List Doc (`drive_create_file`, `text/markdown`), **directly in `strategy/`**
+     (titled "Apply List — <date>"), checked with `scripts/doc-render-check.py` on its HTML export.
+     There is no dated subfolder: a new folder's id is not trusted (§ 3.2), so a headless write
+     into it would be refused;
    - Google Tasks for new due dates;
    - one Gmail draft to the operator: what changed, what is due, what failed.
 5. **Fail loudly.** Any failure exits non-zero, so launchd logs it, and it:
@@ -61,12 +65,16 @@ exits non-zero:
 ### 3.2 One guard change: a trusted folder for headless Drive creates (kattakath/skills)
 
 The Kattakath write guard asks before `drive_create_file` with a parent (C10), and headless runs
-refuse every ask. Proposed change:
+refuse every ask. **Shipped** in kattakath-workspace 3.7.0 (kattakath/skills `b8d3649`):
 
-- C10 stays silent when the `parentId` is in an allowlist the operator declares, for example
-  `KATTAKATH_WS_TRUSTED_PARENTS`, a comma-separated list of folder ids exported only by this launchd
-  agent.
-- The allowlist holds the `strategy/` folder only.
+- C10 stays silent only when EVERY parent of a `drive_create_file` call exactly equals an id in
+  `$KATTAKATH_WS_TRUSTED_PARENTS`.
+- The allowlist holds **exactly one id: the `strategy/` outbox folder**, set in `.envrc.local`.
+  `weekly-strategy.sh` exports it, because hooks read the process environment.
+- **Adding a second trusted parent needs an operator decision.**
+- Measured 2026-11-29 through the guard's own `decide()` on real hook payloads: with the
+  variable set, `strategy/` is silent, while a role folder and a dated subfolder still ask;
+  unset, every case asks. The `.docx`/base64 denial (native-doc-guard) is unaffected.
 
 ### 3.3 Dedup of Tasks: by a stable key
 

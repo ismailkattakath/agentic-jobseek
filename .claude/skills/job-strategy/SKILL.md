@@ -75,10 +75,13 @@ Definitions: `.claude/agents/<name>.md`. Orchestration: `.claude/workflows/job-s
 
 - **Modes:**
   - **Lite** on most Mondays: the workflow with `lite: true` runs the pipeline auditor, the
-    sourcer and the strategist's draft. Gate it with `strategy-check.py --lite`.
+    sourcer, the strategist's draft, the evidence auditor (always) and the revision. Gate it with
+    `strategy-check.py --lite`, which checks the EV- findings.
   - **Full** on the first Monday of each month.
 - **Output:**
-  - the Apply List Doc in `strategy/<date>/`;
+  - the Apply List Doc, published **directly in `strategy/`** (the one trusted outbox) and titled
+    "Apply List — <date>". Never a dated subfolder: its id is untrusted, so the headless write is
+    refused;
   - Google Tasks for new due dates, deduped by a `Key: <company>/<role>#<field>` line in the notes;
   - one Gmail DRAFT summary to the operator.
 - **Its preflight and exit codes are the contract nix-config relies on.** Run
