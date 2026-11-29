@@ -194,6 +194,8 @@
                 # The ats-safe-pdf gate (scripts/pdf-gate.py): pass, mutants fail, fail closed.
                 export ATS_SAFE_PDF=${atsSafePdf}
                 python3 scripts/test/pdf-gate-test.py
+                # Native-Doc render check (scripts/doc-render-check.py): synthetic exports only.
+                python3 scripts/test/doc-render-check-test.py
                 touch "$out"
               '';
         };

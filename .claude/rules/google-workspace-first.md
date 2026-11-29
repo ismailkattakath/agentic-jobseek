@@ -19,6 +19,12 @@ Google app:
 - **Result:** Drive converts the Markdown into a native Doc, with real headings and tables.
 - **Verify:** `drive_get_file_metadata` shows a non-zero `fileSize`, and the snippet opens with
   the title.
+- **Check how it rendered from the HTML export, never from the read-back.** Export with
+  `drive_download_file_content`, `exportMimeType: "text/html"`. The connector saves a large export
+  to a file; pass that file to `scripts/doc-render-check.py`. Do not judge from
+  `drive_read_file_content`: its Markdown view escapes markup (`\*\*`, `\#`) and mis-decodes
+  emoji, so a Doc that rendered correctly looks broken. On 2026-11-29 all 53 Docs passed this
+  check.
 - **Link it from the role's `status.md`,** under `## Documents`: `- <Kind>: <Doc URL>`.
 
 ## Never
