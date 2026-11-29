@@ -55,7 +55,12 @@ exits non-zero:
      There is no dated subfolder: a new folder's id is not trusted (§ 3.2), so a headless write
      into it would be refused;
    - Google Tasks for new due dates;
-   - one Gmail draft to the operator: what changed, what is due, what failed.
+   - one Gmail draft to the operator: what changed, what is due, what failed;
+   - **success is visible too** (operator's choice, 2026-11-29): one "Review weekly run — <date>"
+     Google Task (dedup key `weekly#<date>`, with the Apply List link, the draft link and the
+     counts), and a macOS notification "<N> new roles · <M> due this week" from the run's `SUMMARY:`
+     line (`scripts/lib/weekly-notify.sh`; "see Apply List" when the line is missing). It never
+     fails the run, and a dry run notifies nothing.
 5. **Fail loudly.** Any failure exits non-zero, so launchd logs it, and it:
    - shows a macOS notification (`osascript display notification`);
    - exits non-zero, so nix-config's runitor wrapper pings the healthchecks.io check

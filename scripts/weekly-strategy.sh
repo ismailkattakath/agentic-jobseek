@@ -24,6 +24,8 @@
 set -uo pipefail
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+# shellcheck source=scripts/lib/weekly-notify.sh
+. "$repo/scripts/lib/weekly-notify.sh"
 cd "$repo" || exit 1
 mode=auto
 dry=0
@@ -100,6 +102,8 @@ THE RULE (verbatim, absolute): "ABSOLUTELY THERE SHOULD NEVER BE AN OVERRIDE TO 
 3b. Links: python3 -I scripts/link-check.py "$scratch/out/APPLY-LIST.proposed.md". For each "DRIVE <id>" line, drive_get_file_metadata must show the file exists and is not trashed. List every DEAD posting and every missing or trashed Doc in the Gmail draft (step 5) under "Stale links". A stale link does not fail the run.
 4. Google Tasks: for every role whose status.md has a next_action_due in the next 14 days, ensure one task exists in the "Job Search" list whose notes contain "Key: <company>/<role>#next_action_due". Create only missing ones; never delete or edit.
 5. Create ONE Gmail DRAFT to the operator (never send): subject "Job search weekly — $date", body = what changed, what is due this week, the Apply List link, the ATS index's cost and new-role count (or that it failed or was refused by the cost cap), anything that failed.
+5b. Review task: in the "Job Search" Google Tasks list, ensure ONE task whose notes contain "Key: weekly#$date". Create it only if missing (tasks_list_tasks first): title "Review weekly run — $date", due $date. Its notes hold the Apply List Doc link, the Gmail draft's link (https://mail.google.com/mail/u/0/#drafts?compose=<draft id>), and the counts: new roles, roles due this week, stale links, apify_usd. Never edit, complete or delete any other task.
+5c. Print exactly one line "SUMMARY: new=<new roles this run> due=<roles due this week>" (integers).
 6. Nothing is submitted to any portal and no email is sent. Print the workflow's token use as one line, exactly "TOKENS: mode=<mode> spent=<spent> cap=<cap> apify_usd=<the sourcer's apify_usd, or 0 if the ATS index did not run>" (from its returned tokens object; a budget breach throws, which is "RESULT: FAIL budget"). Then print exactly "RESULT: OK" at the end.
 EOF
 )"
@@ -119,5 +123,6 @@ case "$result" in
 *) fail 2 run "no RESULT line: the run did not finish" ;;
 esac
 
-echo "$(date -u +%FT%TZ) OK mode=$mode" >>"$log"
+echo "$(date -u +%FT%TZ) OK mode=$mode $(printf '%s\n' "$out" | grep -E '^SUMMARY: ' | tail -1)" >>"$log"
+notify_done "$dry" "$out" # the success ping; it never fails the run
 exit 0
