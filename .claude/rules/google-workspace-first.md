@@ -26,9 +26,17 @@ Google app:
   emoji, so a Doc that rendered correctly looks broken. On 2026-11-29 all 53 Docs passed this
   check.
 - **Link it from the role's `status.md`,** under `## Documents`: `- <Kind>: <Doc URL>`.
+- **Replacing a Doc: create, verify, relink, then retire. Enforced by `scripts/doc-replace.py`.**
+  Create the new Doc and export it first. Then run
+  `scripts/doc-replace.py <folder> "<Kind>" <old-id> <new-id> <export> --write`. It refuses unless the
+  export passes `doc-render-check.py` and `status.md` names the old id exactly once. Only its
+  `RETIRE <old-id>` line licenses trashing the old Doc. Never trash first: it happened twice on
+  2026-11-28 and 2026-11-29.
 
 ## Never
 
+- **Trash, move or unlink a Doc before its replacement is verified** (no `RETIRE` line from
+  `doc-replace.py` yet).
 - **A `.docx` at any stage.** That includes a house-style `gdoc.py` build, a base64 upload and a
   conversion upload.
 - **Human-read Markdown written into Drive.** Draft it in a scratch directory, then publish it as

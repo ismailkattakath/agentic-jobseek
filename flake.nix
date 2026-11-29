@@ -196,6 +196,8 @@
                 python3 scripts/test/pdf-gate-test.py
                 # Native-Doc render check (scripts/doc-render-check.py): synthetic exports only.
                 python3 scripts/test/doc-render-check-test.py
+                # Create -> verify -> relink -> retire (scripts/doc-replace.py): synthetic folders.
+                python3 scripts/test/doc-replace-test.py
                 touch "$out"
               '';
         };
