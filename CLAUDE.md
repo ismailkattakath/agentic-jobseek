@@ -24,7 +24,7 @@ one copy. The ADRs below record each choice here and the alternative it beat.
 | `docs/adr/0007-evidence-review-at-point-of-use.md` | Evidence review at the point of use: one schema, three state files, one sync, `doc_id` identity. Supersedes ADR-0006 § 1.3 |
 | `docs/adr/0008-job-strategy-team.md` | The STRATEGY stage: an SME agent team, pipeline truth first, a blind red team, the gate in code |
 | `docs/adr/0009-weekly-strategy-run.md` | The weekly run: a local launchd job (`scripts/weekly-strategy.sh`), not a cloud routine; lite weekly, full monthly; fails loudly |
-| `docs/adr/0010-apify-trial.md` | Apify sourcing trial: ATS index wired weekly (pinned build, $0.10 cap), Glassdoor rejected, LinkedIn opt-in per role |
+| `docs/adr/0010-apify-trial.md` | Apify sourcing trial: ATS index wired weekly (pinned build, hard $1/week cap in code), Glassdoor rejected, LinkedIn opt-in per role |
 
 ## Architecture — stages and one gate
 

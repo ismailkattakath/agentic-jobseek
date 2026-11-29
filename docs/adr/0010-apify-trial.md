@@ -2,7 +2,9 @@
 
 ## Status
 
-Trial done. **The ATS jobs index is wired into the weekly sourcer** (operator yes, 2026-11-29; `.claude/agents/sourcer.md` step 2c, build 1.0.20, a $0.10 cap per run). Glassdoor is rejected; LinkedIn search stays opt-in per role.
+Trial done. **The ATS jobs index is wired into the weekly sourcer** (operator yes, 2026-11-29; `.claude/agents/sourcer.md` step 2c, build 1.0.20, maxJobs 300, a HARD $1/week cap enforced in
+code by `scripts/ats-index-call.py`, which refuses a projected max over $1 and sets Apify's
+`maxTotalChargeUsd`; tested with a cap-ignoring mutant). Glassdoor is rejected; LinkedIn search stays opt-in per role.
 
 ## Context
 

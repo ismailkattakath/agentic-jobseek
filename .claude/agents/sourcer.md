@@ -19,18 +19,21 @@ maxTurns: 80
    filtered to Staff+ AI titles in Toronto or Canada and de-duplicated against the role folders.
    Merge its rows (board `<ats>:<token>`) with the jobspy rows. Report any `FAILED board` line.
    `smoke` runs it too: it is one HTTP call per company.
-2c. **ATS jobs index (Apify, paid, operator-approved 2026-11-29, ADR-0010):** one call to
-   `jtpalms/ats-jobs-index` through the claude.ai Apify connector (`call-actor`). Use
-   `callOptions: {build: "1.0.20", maxTotalChargeUsd: 0.1}` and this input:
-   `{"timeRange": "7d", "keywords": ["ai", "ml", "machine learning", "llm*", "genai",
-   "generative", "agentic", "agent*", "inference"], "seniority": ["staff-principal"],
-   "countries": ["CA"], "postedWithinDays": 7, "includeDescription": false, "maxJobs": 100}`.
-   - Merge its rows (board `ats-index`) and apply the same deal-breakers.
-   - Report the run's `usageTotalUsd` and how many of its rows were new (not found by jobspy or the
-     watchlist). The 4-week re-measure in ADR-0010 needs those numbers.
-   - If the connector is absent or the run fails, say so and continue. It never fails the stage.
-   - Never change the build or the cap here: a bump is the operator's decision (ADR-0010 § 1).
-   - `smoke` skips this step, because it costs money.
+2c. **ATS jobs index (Apify, paid; operator: a HARD $1/week cap, 2026-11-29, ADR-0010).**
+   - Build the call with code, never by hand: `python3 -I scripts/ats-index-call.py`
+     (`--max-jobs 30` in `smoke`). Exit 1 means the projected cost is over the cap: do NOT call
+     the Actor, and report "ATS index: refused by the cost cap".
+   - On exit 0, pass its JSON `actor`, `input` and `callOptions` unchanged to the claude.ai Apify
+     connector's `call-actor`. `callOptions.maxTotalChargeUsd` makes Apify's server enforce the cap
+     as well.
+   - One call per run, never a retry.
+   - Merge its rows (board `ats-index`) through the same de-duplication and deal-breakers.
+   - Read the run's `usageTotalUsd` (Apify API resource `actor-runs/<runId>`). Report it as
+     `apify_usd`, together with the count of its rows that were NEW (not found by jobspy or the
+     watchlist). ADR-0010's 4-week re-measure needs both.
+   - If the connector is absent or the run fails, say "ATS index: FAILED (<reason>)" and continue.
+     It never fails the stage.
+   - Never change the build, the prices or the cap: those are the operator's decision (ADR-0010 § 1).
 3. Try the Indeed connector once (ToolSearch "Indeed"). If it is rate-limited or absent, say so
    and continue with jobspy alone.
 3b. **Recruiter-email intake (read-only):** Kattakath Workspace `gmail_search_threads`, then
