@@ -19,7 +19,7 @@
       "Read(./.envrc.local)",
       "Edit(./.envrc.local)",
       "Bash(secret reveal *)",
-      "mcp__claude_ai_Google_Drive__share_file"
+      "mcp__claude_ai_Google_Drive__*"
     ]
   },
   "hooks": {
