@@ -32,8 +32,8 @@
   },
   "image": "ghcr.io/kattakath/devcontainer:1",
   "name": "agentic-jobseek",
+  "onCreateCommand": "git -C / config --global --add safe.directory ${containerWorkspaceFolder}",
   "postCreateCommand": "direnv allow ${containerWorkspaceFolder}",
-  "postStartCommand": "git -C / config --global --add safe.directory ${containerWorkspaceFolder}",
   "workspaceFolder": "/workspaces/agentic-jobseek",
   "workspaceMount": "source=${localWorkspaceFolder},target=/workspaces/agentic-jobseek,type=bind"
 }
