@@ -159,8 +159,8 @@ Kept: `qrels`/`queries` (TREC), `resume.json` (JSON Resume), `FASTEMBED_CACHE_PA
   into two code paths.
 - **Asking about every pending row in the top-k.** Questionnaire fatigue for rows that would
   not change the document.
-- **Self-hosting an OTLP collector on nixpi.** Constant writes to a counterfeit SD card and a
-  public ingress, for one run a week.
+- **Self-hosting an OTLP collector on the Pi (`raspberry`).** Constant writes to a counterfeit SD card
+  and a public ingress, for one run a week.
 
 ## 9. Migration
 
