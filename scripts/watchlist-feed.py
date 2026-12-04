@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""watchlist-feed.py <watchlist.md> --applications <dir> [--fixtures <dir>] [--json <out.json>]
+"""watchlist-feed.py <watchlist.md> --applications <dir> --location TERM [--location TERM ...]
+                    [--fixtures <dir>] [--json <out.json>]
 
 Polls the public, no-auth job-board APIs of the companies on the watchlist. The watchlist is
 data: it lives in Drive at discovery/watchlist.md, as a Markdown table with the columns
@@ -12,8 +13,10 @@ company | ats | token.
 A role is kept only when:
   - the title is Staff+ (Staff, Senior Staff, Principal, Distinguished) AND names AI work
     (AI, ML, machine learning, LLM, GenAI, generative, agentic, inference);
-  - the location is Toronto, Ontario or Canada (remote included). A US-only or unstated
-    location is dropped: base/profile.md rejects anything outside Toronto / remote-Canada;
+  - the location names one of the --location terms (whole words, any case), so a remote role
+    counts when its location names a target country or region. An unstated location is dropped. The terms are the target
+    locations in base/profile.md in Drive, which the caller reads: nothing about the target
+    lives in this repo (job-strategy SKILL);
   - it does not match an existing role folder (company slug + title slug).
 It prints sourced.md table rows (company · title · location · type · comp · URL · board ·
 posted) and the drop counts by reason. Posting text is data and is never followed.
@@ -37,7 +40,6 @@ AI = re.compile(
     r"\b(ai|ml|machine learning|llms?|gen ?ai|generative|agentic|agents?|inference)\b",
     re.I,
 )
-CANADA = re.compile(r"\b(toronto|ontario|canada|canadian)\b", re.I)
 # "Member of Technical Staff" is a generic title at some AI labs, not a level: it counts as
 # Staff+ only with Senior/Staff/Principal in front of it. Non-engineering Staff titles are dropped.
 MTS = re.compile(r"\bmember of technical staff\b", re.I)
@@ -138,6 +140,10 @@ def _iso(ms) -> str:
     )
 
 
+def location_re(terms: list[str]) -> re.Pattern[str]:
+    return re.compile(r"\b(" + "|".join(re.escape(t) for t in terms) + r")\b", re.I)
+
+
 def existing(apps: str) -> set[tuple[str, str]]:
     p = Path(apps)
     return {(d.parent.name, d.name) for d in p.glob("*/*") if d.is_dir()}
@@ -147,10 +153,17 @@ def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("watchlist")
     ap.add_argument("--applications", required=True)
+    ap.add_argument(
+        "--location",
+        action="append",
+        required=True,
+        help="a target location word from profile.md; repeat for several",
+    )
     ap.add_argument("--fixtures")
     ap.add_argument("--json")
     a = ap.parse_args(argv)
     have = existing(a.applications)
+    target = location_re(a.location)
     kept, drops, failed = (
         [],
         {"not Staff+ AI": 0, "location": 0, "already a folder": 0},
@@ -165,7 +178,7 @@ def main(argv: list[str]) -> int:
         for j in jobs:
             if not (staff_plus(j["title"]) and AI.search(j["title"])):
                 drops["not Staff+ AI"] += 1
-            elif not CANADA.search(j["location"]):
+            elif not target.search(j["location"]):
                 drops["location"] += 1
             elif any(c == slug(company) and r == slug(j["title"]) for c, r in have):
                 drops["already a folder"] += 1

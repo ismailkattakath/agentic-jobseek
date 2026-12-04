@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ats-index-call.py [--max-jobs N] [--cap USD]
+"""ats-index-call.py --country CC [--country CC ...] [--max-jobs N] [--cap USD]
 
 Builds the ONE weekly call to the Apify ATS jobs index (jtpalms/ats-jobs-index, ADR-0010) and
 enforces the operator's HARD $1/week spend cap in code (2026-11-29):
@@ -12,6 +12,9 @@ enforces the operator's HARD $1/week spend cap in code (2026-11-29):
 The prices and the build are the ones pinned in ADR-0010 § 1 (checked at the source 2026-11-29).
 A price or build change is a re-measure plus an operator decision, never an edit here alone.
 The weekly run makes one call a week, so the per-run cap is the weekly cap.
+
+--country is required: the target countries (ISO 3166-1 alpha-2) come from base/profile.md in
+Drive, which the caller reads. Nothing about the target lives in this repo (job-strategy SKILL).
 """
 
 import argparse
@@ -30,7 +33,7 @@ def projected(max_jobs: int) -> float:
     return round(max_jobs * PRICE_PER_JOB + START_FEE_PER_GB * MEMORY_GB, 5)
 
 
-def build_call(max_jobs: int, cap: float) -> dict:
+def build_call(max_jobs: int, cap: float, countries: list[str]) -> dict:
     return {
         "actor": ACTOR,
         "input": {
@@ -47,7 +50,7 @@ def build_call(max_jobs: int, cap: float) -> dict:
                 "inference",
             ],
             "seniority": ["staff-principal"],
-            "countries": ["CA"],
+            "countries": countries,
             "postedWithinDays": 7,
             "includeDescription": False,
             "maxJobs": max_jobs,
@@ -62,6 +65,12 @@ def build_call(max_jobs: int, cap: float) -> dict:
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser()
+    ap.add_argument(
+        "--country",
+        action="append",
+        required=True,
+        help="a target country from profile.md (ISO alpha-2); repeat for several",
+    )
     ap.add_argument("--max-jobs", type=int, default=300)
     ap.add_argument("--cap", type=float, default=WEEKLY_CAP)
     a = ap.parse_args(argv)
@@ -76,7 +85,7 @@ def main(argv: list[str]) -> int:
             f"ats-index-call: REFUSED: projected max ${cost:.5f} for {a.max_jobs} jobs is over the ${a.cap:.2f} cap"
         )
         return 1
-    print(json.dumps(build_call(a.max_jobs, a.cap)))
+    print(json.dumps(build_call(a.max_jobs, a.cap, a.country)))
     print(
         f"ats-index-call: OK projected max ${cost:.5f} <= cap ${a.cap:.2f}",
         file=sys.stderr,

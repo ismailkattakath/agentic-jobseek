@@ -14,14 +14,16 @@ maxTurns: 80
 2. Run the sweep with `jobspy`, writing raw JSON under `SCRATCH`. Keep the saved pacing
    (sleeps between calls) and soft-fail per call; log every block signal. `smoke` runs one term.
 2b. **Company watchlist feeds:**
-   `python3 -I scripts/watchlist-feed.py "DRIVE/discovery/watchlist.md" --applications "DRIVE/applications"`.
-   It polls the public Greenhouse, Ashby and Lever boards of the watchlist companies, already
-   filtered to Staff+ AI titles in Toronto or Canada and de-duplicated against the role folders.
+   `python3 -I scripts/watchlist-feed.py "DRIVE/discovery/watchlist.md" --applications "DRIVE/applications" --location <term> ...`,
+   one `--location` per target city, region and country word in `profile.md` (the script holds no
+   target of its own). It polls the public Greenhouse, Ashby and Lever boards of the watchlist
+   companies, already filtered to Staff+ AI titles in those locations and de-duplicated against
+   the role folders.
    Merge its rows (board `<ats>:<token>`) with the jobspy rows. Report any `FAILED board` line.
    `smoke` runs it too: it is one HTTP call per company.
 2c. **ATS jobs index (Apify, paid; operator: a HARD $1/week cap, 2026-11-29, ADR-0010).**
-   - Build the call with code, never by hand: `python3 -I scripts/ats-index-call.py`
-     (`--max-jobs 30` in `smoke`). Exit 1 means the projected cost is over the cap: do NOT call
+   - Build the call with code, never by hand: `python3 -I scripts/ats-index-call.py --country <CC> ...`,
+     one `--country` (ISO alpha-2) per target country in `profile.md` (`--max-jobs 30` in `smoke`). Exit 1 means the projected cost is over the cap: do NOT call
      the Actor, and report "ATS index: refused by the cost cap".
    - On exit 0, pass its JSON `actor`, `input` and `callOptions` unchanged to the claude.ai Apify
      connector's `call-actor`. `callOptions.maxTotalChargeUsd` makes Apify's server enforce the cap

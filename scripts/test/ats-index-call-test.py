@@ -8,6 +8,7 @@ Cases:
   --cap 2                 above the operator's $1      -> exit 1
   333 jobs                projected $0.99905           -> exit 0 (boundary)
   334 jobs                projected $1.00205           -> exit 1 (boundary)
+  no --country            the target is never defaulted -> refused (argparse), no call
 """
 
 import json
@@ -25,7 +26,9 @@ SCRIPT = (
 
 def run(*args):
     return subprocess.run(
-        [sys.executable, "-I", SCRIPT, *args], capture_output=True, text=True
+        [sys.executable, "-I", SCRIPT, "--country", "CA", *args],
+        capture_output=True,
+        text=True,
     )
 
 
@@ -40,6 +43,11 @@ ok["300 jobs allowed, server cap 1.0, pinned build"] = (
     and call.get("input", {}).get("maxJobs") == 300
     and call.get("callOptions", {}).get("maxTotalChargeUsd") == 1.0
     and call.get("callOptions", {}).get("build") == "1.0.20"
+    and call.get("input", {}).get("countries") == ["CA"]
+)
+r = subprocess.run([sys.executable, "-I", SCRIPT], capture_output=True, text=True)
+ok["no --country refused (the target is never defaulted here)"] = (
+    r.returncode != 0 and '"actor"' not in r.stdout
 )
 r = run("--max-jobs", "400")
 ok["400 jobs refused"] = (
