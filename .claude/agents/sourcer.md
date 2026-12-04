@@ -48,6 +48,9 @@ maxTurns: 80
      the raw posted string, hourly or annual).
    - Report its summary line (kept, verified, the verified facet per NOC) and any
      `FAILED board: jobbank …` line. A failure never fails the stage.
+   - **Exit 3 / `BLOCKED board: jobbank …`** means Job Bank answered with a block or a challenge
+     (403, 429, captcha). Keep the partial rows, report the line verbatim, and do NOT re-run
+     the script or try another route in this run (ADR-0011 § Access).
 3. Try the Indeed connector once (ToolSearch "Indeed"). If it is rate-limited or absent, say so
    and continue with jobspy alone.
 3b. **Recruiter-email intake (read-only):** Kattakath Workspace `gmail_search_threads`, then

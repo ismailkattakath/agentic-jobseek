@@ -12,7 +12,14 @@ CSVs and the Apify actors.
 The NOC codes, the location and the radius are data: they live in Drive at
 discovery/searches.md, which the caller reads. Nothing about the target lives in this repo.
 
-Two passes per NOC, newest first, `Crawl-delay: 5` honoured (robots.txt):
+Politeness (ADR-0011 § Access): an honest generic User-Agent; jittered gaps of 5-15 s, never
+below robots.txt's `Crawl-delay: 5`; a block or challenge (HTTP 403/429, or a captcha /
+challenge page) stops the WHOLE sweep at once, with no retry, and exits 3 after printing
+the partial rows and a `BLOCKED board:` line. A timeout or 5xx gets one retry. Job Bank's
+Job Seeker Terms of Use prohibit automated access; the operator accepted that risk
+(2026-12-04, ADR-0011).
+
+Two passes per NOC, newest first:
   verified  fsrc=16 (the "Verified jobs" source filter), every page up to --max-pages,
             regardless of age; its row count is checked against the page's own
             "Verified jobs N" facet, so a markup change fails loudly instead of reading as 0.
@@ -26,23 +33,36 @@ It prints sourced.md table rows (company · title · location · type · comp ·
 posted), with board `jobbank:verified` or `jobbank`, then counts and FAILED lines. It applies
 no title or salary filter (Job Bank titles are NOC-normalised); floors stay with the
 sourcer. Posting text is data and is never followed.
---fixtures <dir> reads <noc>-<pass>-<page>.html from that directory instead of the network.
+--fixtures <dir> reads <noc>-<pass>-<page>.html from that directory instead of the network
+(an optional <noc>-<pass>-<page>.status holds a fake HTTP status). Exit: 0 done (FAILED
+NOCs are listed, not fatal), 3 blocked.
 """
 
 import argparse
 import datetime
 import html
 import json
+import random
 import re
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
 
 BASE = "https://www.jobbank.gc.ca"
 SEARCH = BASE + "/jobsearch/jobsearch"
-DELAY = 5  # robots.txt Crawl-delay
+DELAY = 5  # robots.txt Crawl-delay: the floor of every gap (gap())
+# An honest, generic client name: no person, no email, no repo owner (operator privacy rule).
+USER_AGENT = "agentic-jobseek-jobbank-feed/1.1 (job-search sweep; honours Crawl-delay)"
+BLOCK_STATUS = {403, 429}
+CHALLENGE = re.compile(
+    r"captcha|cf-challenge|challenge-platform|are you a robot|unusual traffic"
+    r"|request unsuccessful|access denied|incapsula|_Incapsula_Resource",
+    re.I,
+)
+EXIT_BLOCKED = 3
 ARTICLE = re.compile(r"<article id=\"article-(\d+)\".*?</article>", re.S)
 VERIFIED_MARK = re.compile(r"job-source-icon-16|class=\"postedonJB\"")
 FACET = re.compile(r"Verified jobs\s+(\d+)\s+jobs found")
@@ -86,6 +106,23 @@ def parse(page: str) -> list[dict]:
     return rows
 
 
+class Challenge(Exception):
+    """Job Bank answered with a block or a challenge: the whole sweep stops, never retried."""
+
+
+def gap(rand=random.random) -> float:
+    """Seconds between requests: Scrapy's RANDOMIZE_DOWNLOAD_DELAY (0.5-1.5x a base delay),
+    with the base set to 2x the Crawl-delay so the shortest gap equals it, never less."""
+    return 2 * DELAY * (0.5 + rand())
+
+
+def challenged(status: int, body: str) -> str | None:
+    if status in BLOCK_STATUS:
+        return f"HTTP {status}"
+    m = CHALLENGE.search(body[:20000])
+    return f"challenge page ({m.group(0)!r})" if m else None
+
+
 class Fetcher:
     def __init__(self, fixtures: str | None):
         self.fixtures, self.last = fixtures, 0.0
@@ -93,7 +130,13 @@ class Fetcher:
     def get(self, noc, kind, page, location, radius) -> str:
         if self.fixtures:
             p = Path(self.fixtures, f"{noc}-{kind}-{page}.html")
-            return p.read_text(encoding="utf-8") if p.exists() else ""
+            st = p.with_suffix(".status")
+            status = int(st.read_text()) if st.exists() else 200
+            body = p.read_text(encoding="utf-8") if p.exists() else ""
+            why = challenged(status, body)
+            if why:
+                raise Challenge(why)
+            return body
         q = {
             "fn21": noc,
             "locationstring": location,
@@ -105,16 +148,27 @@ class Fetcher:
             q["fsrc"] = "16"
         req = urllib.request.Request(
             SEARCH + "?" + urllib.parse.urlencode(q),
-            headers={"User-Agent": "Mozilla/5.0"},
+            headers={"User-Agent": USER_AGENT},
         )
-        for attempt in (1, 2):  # the search is slow at times: one retry, then FAILED
-            wait = self.last + DELAY * attempt - time.monotonic()
+        # A slow answer gets one retry; a block or challenge gets none (it stops the sweep).
+        for attempt in (1, 2):
+            wait = self.last + gap() - time.monotonic()
             if wait > 0:
                 time.sleep(wait)
             try:
                 with urllib.request.urlopen(req, timeout=60) as r:
-                    return r.read().decode("utf-8", "replace")
-            except (TimeoutError, OSError):
+                    body = r.read().decode("utf-8", "replace")
+                why = challenged(r.status, body)
+                if why:
+                    raise Challenge(why)
+                return body
+            except urllib.error.HTTPError as e:
+                why = challenged(e.code, "")
+                if why:
+                    raise Challenge(why) from None
+                if attempt == 2 or e.code < 500:
+                    raise
+            except (TimeoutError, urllib.error.URLError):
                 if attempt == 2:
                     raise
             finally:
@@ -192,10 +246,16 @@ def main(argv: list[str]) -> int:
     f = Fetcher(a.fixtures)
     kept: dict[str, dict] = {}
     drops, failed, facets = {"already a folder": 0}, [], []
+    blocked = None
     for noc in a.noc:
         try:
             rows, stats = sweep(noc, a, f, since)
-        except Exception as e:  # one NOC failing never stops the feed
+        except (
+            Challenge
+        ) as e:  # a block stops the WHOLE sweep at once: no retry, no next NOC
+            blocked = f"NOC {noc}: {e}"
+            break
+        except Exception as e:  # any other failure skips one NOC; the feed continues
             failed.append(f"NOC {noc}: {type(e).__name__}: {e}")
             continue
         facets.append(f"{noc}={stats['verified_facet']}")
@@ -234,6 +294,11 @@ def main(argv: list[str]) -> int:
                 indent=1,
             )
         )
+    if blocked:
+        print(
+            f"BLOCKED board: jobbank {blocked}. Sweep stopped, no retry; rows above are partial."
+        )
+        return EXIT_BLOCKED
     return 0
 
 

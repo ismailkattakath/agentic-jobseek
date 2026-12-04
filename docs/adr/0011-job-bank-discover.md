@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted (operator yes, 2026-12-04). `scripts/jobbank-feed.py` is sourcer step 2d.
+Accepted (operator yes, 2026-12-04). `scripts/jobbank-feed.py` is sourcer step 2d. Job Bank's terms of use forbid automated access; the operator accepted that risk (option C, § Access).
 
 ## Context
 
@@ -50,6 +50,45 @@ Each of three mutants fails it:
 - no location echo;
 - a loose marker regex.
 
+## Access: terms of use, robots.txt and the operator's decision (2026-12-04)
+
+**Job Bank's terms forbid automated access.** From the Job Seeker Terms of Use
+(<https://www.jobbank.gc.ca/termsofuseseeker>, § "User registration", page modified 2026-09-24),
+verbatim:
+
+> "Job Bank prohibits the use of any script, robot, spider, Web crawler, screen scraper,
+> automated query program, artificial intelligence or other automated device, software, or
+> process to access its services or otherwise interfere in any way with its operations and
+> infrastructure."
+
+- **robots.txt (re-checked 2026-12-04):** `User-agent: *` and `Crawl-delay: 5`, with no
+  `Disallow`. The terms are stricter than robots.txt, and the operator has accepted them
+  through his Plus account.
+- **Found after landing.** The clause came to light after this ADR first landed (04730cc). By
+  then one job-strategy run and two test sweeps had already called the search.
+
+| Option | What it meant |
+|---|---|
+| A | Retire the script and sourcer step 2d. Use Job Match's own email alerts (via the Gmail intake) and the licensed monthly open-data CSV. |
+| B | Disable step 2d in the unattended weekly run; keep the script for manual use. |
+| C | Keep the script and step 2d running, with the risk accepted. |
+
+**Decision: the operator accepted the risk (C), 2026-12-04.** He also keeps AI browser
+automation (Claude in Chrome) for his Job Bank account actions. This records his decision, not a
+recommendation from this ADR.
+
+**Hardening that came with the decision** (`scripts/jobbank-feed.py`, tested in
+`scripts/test/jobbank-feed-test.py`):
+- **User-Agent:** an honest, generic client name
+  (`agentic-jobseek-jobbank-feed/1.1 …`), not a spoofed browser string. It carries no person,
+  email or repo owner.
+- **Gaps:** jittered with Scrapy's `RANDOMIZE_DOWNLOAD_DELAY` convention, 0.5–1.5× a base
+  of 2 × Crawl-delay. That gives 5–15 s, never below `Crawl-delay: 5`. A sweep is about 24 GETs,
+  so it takes about 4 minutes.
+- **Stop on challenge:** HTTP 403 or 429, or a captcha or challenge page, stops the whole
+  sweep at once, with no retry and no next NOC. It prints the partial rows and a
+  `BLOCKED board:` line and exits **3**. Only a timeout or a 5xx gets one retry.
+
 ## Measured (2026-12-04, three NOCs, 50 km)
 
 - **187 rows**, of which **43 are verified**.
@@ -64,6 +103,7 @@ Each of three mutants fails it:
 | **open.canada.ca "Job Postings Advertised on Canada's National Job Bank Website"** ([dataset](https://open.canada.ca/data/en/dataset/ea639e28-c0fc-48bf-b5dd-b8899bd43072)) | It is official and open (OGL-Canada), but monthly (`frequency: P1M`). The newest file is 2026-11, published 2026-12-03. A row can be about five weeks old before it appears: a labour-market record, not a live posting list. |
 | **Apify Job Bank actors** (aurelix, automation-lab, memo23, harpoon and others) | They are third-party and paid, and they read the same public pages or the same monthly CSV. Wiring one brings ADR-0010's pin-and-cost-cap regime and a share of its hard $1/week cap, for no data the free HTML search lacks. |
 | **jobspy** | It has no Job Bank site. |
+| **A port to the fleet's scrape-harness** (weighed by the operator, 2026-12-04) | Rejected for now. A sweep is about 24 GETs. The harness's per-run Touch ID would break the unattended Monday sweep (ADR-0009), and a stdlib parser with the politeness above covers this volume. **Revisit when** the sweep needs detail-page fetching, kept history, or more boards behind the same politeness layer. |
 
 **Weakest assumption:** the HTML markup (`article-<id>`, `noctitle`, the source icon class)
 stays stable. The marker and facet guards turn a change into a loud FAILED, never a silent zero.

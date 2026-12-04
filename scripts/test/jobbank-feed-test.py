@@ -128,6 +128,48 @@ checks = {
     ),
     "verified sorted first": rows and rows[0]["verified"] is True,
 }
+
+
+# Stop-on-challenge: a captcha page on the first NOC stops the WHOLE sweep (exit 3, the next
+# NOC is never read); a 429 does the same. 11111 reuses the good fixtures above.
+def blocked_run(first: str) -> subprocess.CompletedProcess:
+    c = [sys.executable, "-I", SCRIPT, "--location", LOC, "--today", "2030-12-02"]
+    c += ["--applications", os.path.join(t, "applications"), "--fixtures", fx]
+    return subprocess.run(
+        c + ["--noc", first, "--noc", "11111"], capture_output=True, text=True
+    )
+
+
+open(os.path.join(fx, "55555-verified-1.html"), "w").write(
+    page(OK, [], facet=None).replace("<body>", "<body>Please complete the CAPTCHA")
+)
+open(os.path.join(fx, "66666-verified-1.html"), "w").write(page(OK, [], facet=0))
+open(os.path.join(fx, "66666-verified-1.status"), "w").write("429")
+cap, rate = blocked_run("55555"), blocked_run("66666")
+checks["captcha page → exit 3"] = cap.returncode == 3 and "BLOCKED board" in cap.stdout
+checks["captcha stops the sweep"] = "Acme Corp" not in cap.stdout
+checks["HTTP 429 → exit 3, sweep stops"] = (
+    rate.returncode == 3
+    and "HTTP 429" in rate.stdout
+    and "Acme Corp" not in rate.stdout
+)
+
+# Jitter: Scrapy's 0.5-1.5x convention around a base of 2x Crawl-delay → [5, 15] s, never < 5.
+import importlib.util
+
+spec = importlib.util.spec_from_file_location("jbf", SCRIPT)
+assert spec and spec.loader
+jbf = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(jbf)
+gaps = [jbf.gap() for _ in range(2000)]
+checks["gap never below Crawl-delay"] = (
+    min(gaps) >= jbf.DELAY and jbf.gap(lambda: 0.0) == 5
+)
+checks["gap jittered up to 15 s"] = max(gaps) > 12 and jbf.gap(lambda: 1.0) == 15
+checks["honest generic User-Agent"] = (
+    "Mozilla" not in jbf.USER_AGENT and "@" not in jbf.USER_AGENT
+)
+
 for k, v in checks.items():
     print(("PASS " if v else "FAIL ") + k)
 if not all(checks.values()):
