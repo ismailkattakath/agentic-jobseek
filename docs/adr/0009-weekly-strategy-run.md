@@ -104,8 +104,8 @@ refuse every ask. **Shipped** in kattakath-workspace 3.7.0 (kattakath/skills `b8
   - 3: a Drive write was refused.
 - **Permissions:** `claude -p --permission-mode bypassPermissions`. Hooks still run, so the
   Kattakath write guard still refuses any untrusted write, and the deny rules still apply.
-- **Heartbeat:** the URL is a Keychain item read under `secret exec`, so it is never in argv or the
-  log.
+- **Heartbeat:** none in the script. nix-config's runitor wrapper is the only pinger (§ 3.1 step 5),
+  so the ping key never reaches this repo, argv or the log.
 
 ## 4. The nix-config spec
 
