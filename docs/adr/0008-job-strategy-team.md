@@ -30,7 +30,8 @@ store or re-grounds a pipeline that has gone stale. Without it:
    the agents read them at run time.
 7. **Reports are native Google Docs.** Agents write Markdown into a scratch dir, where the gate
    reads it. The session then publishes strategy, shortlist, red-team rulings and the apply list
-   to Drive `strategy/<date>/`. Each is one Kattakath Workspace `drive_create_file` call with
+   to Drive `strategy/<date>/` (since ADR-0009 § 3.1: directly in the flat `strategy/` outbox, no
+   dated subfolder). Each is one Kattakath Workspace `drive_create_file` call with
    `textContent` and `contentMimeType: text/markdown`, which Drive converts into a native Doc.
    - Rejected: a house-style `.docx` uploaded as base64 with conversion. The operator ruled it
      out (2026-11-28), and it routes every byte through the model.

@@ -34,7 +34,7 @@ one copy. The ADRs below record each choice here and the alternative it beat.
 | SCAFFOLD | `scripts/new-application.sh` · `templates/application/` | a role folder under `$JOBSEEK_DRIVE_DIR/applications/` |
 | TAILOR | `tailor-application` skill · `jsonresume validate` · `theme/` + `scripts/render.sh` (renders and gates) · `scripts/final-check.py` | the role folder |
 | TRACK | `status.md` in the role folder | the role folder |
-| STRATEGY | `job-strategy` skill · `.claude/workflows/job-strategy.js` (pipeline auditor → 3 research agents → strategist → blind 3-agent red team → revise) · `scripts/strategy-check.py` (docs/adr/0008) | native Google Docs in `$JOBSEEK_DRIVE_DIR/strategy/<date>/` (working Markdown stays in scratch) |
+| STRATEGY | `job-strategy` skill · `.claude/workflows/job-strategy.js` (pipeline auditor → 3 research agents → strategist → blind 3-agent red team → revise) · `scripts/strategy-check.py` (docs/adr/0008) | native Google Docs directly in `$JOBSEEK_DRIVE_DIR/strategy/`, titled `<Report> — <date>` (the flat outbox, docs/adr/0009 § 3.1; working Markdown stays in scratch) |
 | **GATE** | **Evidence gate** — `rules/evidence-gate.md`, backed by `scripts/evidence.sh` | — |
 
 ## Where the data lives — NOT in this repo
@@ -53,7 +53,7 @@ unset.
 | Master résumé (the source of truth for every variant) | **not in Drive**: the published JSON Resume at `$JOBSEEK_MASTER_URL` — one copy, which other tools also read |
 | Search targets, application profile | `base/*.md` |
 | Facts every application may cite (work authorisation, notice, …) | the **Application Facts** Google Doc |
-| Priority queue | the **Apply List** Google Doc in `strategy/<date>/` (the newest one; published by `job-strategy`) |
+| Priority queue | the newest **Apply List — <date>** Google Doc in `strategy/` (flat outbox, docs/adr/0009 § 3.1; published by `job-strategy`) |
 | One application: `posting.md` (source), `job.json` (job schema), `evidence.md`, tailored résumé, PDF, `status.md`; the cover letter, research and interview prep are **native Google Docs** linked from `status.md` § Documents | `applications/<company>/<role>/` |
 | Raw discovery output and saved searches | `discovery/` |
 | **Career evidence — the source of truth** | `evidence/approved.jsonl` (+ `pending.jsonl`, `rejected.jsonl`; one schema, `schemas/evidence-doc.schema.json`) |
