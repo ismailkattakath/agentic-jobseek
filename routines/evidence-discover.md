@@ -36,6 +36,10 @@ file plus a run file in the Drive inbox.
   - The Grafana Cloud OTLP host carries the `Authorization` header.
 - **Variables:** the table above.
 - **Drift:** the UI is the live copy. After any change there, update this section in the same sitting.
+  Step 0 (`scripts/env-drift.py`, read-only) checks the part a session can see: every required
+  variable in the Inputs table is set, and the venv's fastembed is the version `setup.sh` pins.
+  The network allowlist, the network secrets and the setup field stay hand-kept: no API exposes
+  the environment's settings to the session, and a proxy injects the secrets.
 
 **Secrets — `JOBSEEK_HEARTBEAT_URL`, `JOBSEEK_INBOX_DROP_TOKEN`, `JOBSEEK_GITLAB_TOKEN`:** never
 echo them (the session log keeps every command's output). Check one only with
@@ -65,6 +69,9 @@ three settings is ignored.
 Every mechanical step is a repo script; you run the scripts in order (ADR-0006 § 4j). Work in one
 scratch directory `S`; never read group bodies or drafts yourself.
 
+0. **Drift — a script, read-only.** `python3 scripts/env-drift.py` prints `env drift: none` or one
+   `env drift: <what>` line per finding (variable NAMES only). It always exits 0; copy its lines
+   into the report and, when there is a finding, into step 5's `--note`.
 1. **Window — a script.** `python3 scripts/inbox-upload.py window [--since <fire since>] [--until
    <fire until>]` asks the drop for every run file and prints one JSON line `{since, until_at,
    taken}` (the largest `until_at`, else 7 days back; a bare date becomes `T00:00:00Z`). Use those
@@ -123,5 +130,6 @@ scratch directory `S`; never read group bodies or drafts yourself.
     environment's network secret adds it — you hold no token and never look for one), skips when the
     OTLP variables are unset, and always exits 0. Never add its result to `errors` or the run file:
     this step observes the run, it is not part of it. Do not hand-build the payload or call curl.
-8. **Report.** End with six lines: window, counts, files written, errors, heartbeat sent
-    (ok / fail / skipped: variable unset), run stats (HTTP code / skipped: variables unset).
+8. **Report.** End with seven lines: env drift (step 0), window, counts, files written, errors,
+    heartbeat sent (ok / fail / skipped: variable unset), run stats (HTTP code / skipped: variables
+    unset).

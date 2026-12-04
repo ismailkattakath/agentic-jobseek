@@ -58,6 +58,7 @@
             root = ./.;
             fileset = lib.fileset.unions [
               ./scripts
+              ./routines # env-drift-test reads the routine's Inputs table and setup.sh's pin
               ./apps-script
               ./templates
               ./schemas
@@ -207,6 +208,8 @@
                 python3 scripts/test/watchlist-feed-test.py
                 # The ATS index's hard $1/week cap, enforced in code (no network, no spend).
                 python3 scripts/test/ats-index-call-test.py
+                # The routine's read-only environment drift check (synthetic env and venv).
+                python3 scripts/test/env-drift-test.py
                 # The success ping: notifies with counts, without SUMMARY, never on a dry run, never fails.
                 bash scripts/test/weekly-notify-test.sh
                 touch "$out"
