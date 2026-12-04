@@ -26,12 +26,13 @@ one copy. The ADRs below record each choice here and the alternative it beat.
 | `docs/adr/0009-weekly-strategy-run.md` | The weekly run: a local launchd job (`scripts/weekly-strategy.sh`), not a cloud routine; lite weekly, full monthly; fails loudly |
 | `docs/adr/0010-apify-trial.md` | Apify sourcing trial: ATS index wired weekly (pinned build, hard $1/week cap in code), Glassdoor rejected, LinkedIn opt-in per role |
 | `docs/adr/0011-job-bank-discover.md` | Job Bank as a DISCOVER source: the public HTML search, verified postings flagged and cross-checked; the Atom feed, open data and Apify actors rejected |
+| `docs/adr/0012-whatsapp-channel-discover.md` | A WhatsApp channel as a DISCOVER source: read-only through the operator's own web.whatsapp.com session in Chrome, pane-scoped collector; Baileys spare number and scrape-harness rejected |
 
 ## Architecture — stages and one gate
 
 | Stage | Components | Writes to |
 |---|---|---|
-| DISCOVER | `jobspy` scraper · the claude.ai Indeed connector · `scripts/jobbank-feed.py` (Job Bank, verified postings flagged; docs/adr/0011) | `$JOBSEEK_DRIVE_DIR/discovery/` |
+| DISCOVER | `jobspy` scraper · the claude.ai Indeed connector · `scripts/jobbank-feed.py` (Job Bank, verified postings flagged; docs/adr/0011) · a WhatsApp channel via Claude in Chrome (`scripts/whatsapp-channel-collect.js`; docs/adr/0012) | `$JOBSEEK_DRIVE_DIR/discovery/` |
 | SCAFFOLD | `scripts/new-application.sh` · `templates/application/` | a role folder under `$JOBSEEK_DRIVE_DIR/applications/` |
 | TAILOR | `tailor-application` skill · `jsonresume validate` · `theme/` + `scripts/render.sh` (renders and gates) · `scripts/final-check.py` | the role folder |
 | TRACK | `status.md` in the role folder | the role folder |
