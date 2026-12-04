@@ -95,6 +95,29 @@ recommendation from this ADR.
 - Per NOC, the verified count equals Job Bank's facet: **12, 16, 15**.
 - Runtime is about 1–2 minutes at the crawl delay.
 
+## Leads: Job Bank mail is a lead, not an alert (2026-12-04)
+
+- **The trigger.** The operator's Job Match profile is active, with email notifications on for
+  employer invitations and résumé matches.
+- **Why these mails are leads.** The sweep shows postings; it cannot show which employer invited
+  him. So the sourcer's Gmail intake (step 3b) classes these mails as **leads**:
+  `jobbank:invitation` is the highest-priority row and is never dropped by a floor;
+  `jobbank:match` is the other.
+- **What the intake extracts:** employer, title, URL, NOC and the invitation code.
+- **Measured sender (2026-12-04).**
+  - Job Bank mail comes from `no-reply-jobbank-ei@esdc-edsc.gc.ca`, lands in **Promotions**, and
+    matches none of the intake's keywords.
+  - `from:jobbank.gc.ca` returns **0 threads**.
+  - So the intake query adds `from:esdc-edsc.gc.ca`.
+  - The one such thread in 30 days was an Employment Insurance sign-in prompt: noise, not a lead.
+- **Query widening, measured over 30 days** (1,908 non-promotion, non-social threads: 21 leads,
+  243 alerts, 1,644 noise):
+  - The old keyword query caught **20 of 21 leads**. The miss was a recruiter's
+    interview-scheduling follow-up.
+  - Adding `interview` catches it, so **0 misses**. It adds 4 non-lead threads to the query's
+    results.
+  - No other term had a measured miss behind it, so none was added.
+
 ## Rejected
 
 | Option | Why it lost (checked at the source, 2026-12-04) |

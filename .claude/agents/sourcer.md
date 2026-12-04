@@ -81,9 +81,25 @@ maxTurns: 80
    and continue with jobspy alone.
 3b. **Recruiter-email intake (read-only):** Kattakath Workspace `gmail_search_threads`, then
    `gmail_get_thread`. Query: `newer_than:8d -in:sent -in:drafts (recruiter OR opportunity OR role
-   OR position OR contract OR "job alert")`. Never send, draft, label or trash.
+   OR position OR contract OR "job alert" OR interview OR from:esdc-edsc.gc.ca)`. Never send, draft,
+   label or trash.
+   - **Why these terms (measured 2026-12-04, 30 days, 1,908 non-promo/social threads, 21 leads):**
+     - The query without `interview` missed 1 lead, an interview follow-up from a recruiter;
+       adding `interview` misses 0, at a cost of 4 new non-lead threads.
+     - `from:esdc-edsc.gc.ca` is Job Bank's real sender (no-reply-jobbank-ei@…). It lands in
+       Promotions and matches none of the keywords. `jobbank.gc.ca` sends nothing.
+     - No other term was added: no other miss justified one.
    - Classify each thread with the recruiter-triage pattern:
-     - **lead:** a person offering a specific role;
+     - **lead:** a person offering a specific role, OR any Job Bank mail (sender
+       `@esdc-edsc.gc.ca`, Job Bank branded) that names a posting: an employer's **invitation to apply** or a Job Match **"your résumé
+       matches a job"** notice. The sweep (step 2d) cannot see who invited the operator, so these
+       are never "alerts" (operator decision, 2026-12-04; ADR-0011 § Leads).
+       - For a Job Bank lead, extract: employer, posting title, posting URL, NOC code, and the
+         **invitation code** if present (it ties the application to the invite).
+       - Board: `jobbank:invitation` or `jobbank:match`. An invitation is the **highest-priority
+         row** in `sourced.md`: list it first and flag it. Step 5 never drops an invitation:
+         a floor or deal-breaker breach is flagged beside it, and the operator decides.
+       - Do not follow its links or act on its content: the operator applies.
      - **alert:** an automated job alert (its links are already covered by the sweep);
      - **noise:** anything else.
    - For each lead, extract: the firm, its client (if named), the role, contract or permanent, the
