@@ -1,6 +1,25 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  },
   "enabledMcpjsonServers": [],
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/scripts/evidence-digest.sh\"",
+            "timeout": 5,
+            "type": "command"
+          }
+        ],
+        "matcher": "*"
+      }
+    ]
+  },
   "permissions": {
     "allow": [
       "Read(./docs/**)",
@@ -20,20 +39,6 @@
       "Edit(./.envrc.local)",
       "Bash(secret reveal *)",
       "mcp__claude_ai_Google_Drive__*"
-    ]
-  },
-  "hooks": {
-    "SessionStart": [
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"${CLAUDE_PROJECT_DIR:-.}/scripts/evidence-digest.sh\"",
-            "timeout": 5
-          }
-        ]
-      }
     ]
   }
 }

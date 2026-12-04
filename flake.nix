@@ -43,6 +43,47 @@
           year = "2026";
           holder = "Ismail Kattakath";
         };
+        # .claude/settings.json is generated: these keys, plus repo-kit's attribution block
+        # (no AI trailer, PR footer or session link; fleet audit A1). Edit here, then write-files.
+        claude = {
+          enable = true;
+          settings = {
+            enabledMcpjsonServers = [ ];
+            permissions = {
+              allow = [
+                "Read(./docs/**)"
+                "Read(./.claude/**)"
+                "Bash(scripts/evidence.sh *)"
+                "Bash(scripts/final-check.py *)"
+                "Bash(jsonresume validate *)"
+                "Bash(jsonresume text *)"
+                "Bash(pdfinfo *)"
+                "Bash(pdftotext *)"
+                "Bash(shellcheck *)"
+              ];
+              deny = [
+                "Read(./.env)"
+                "Read(./.env.*)"
+                "Read(./.envrc.local)"
+                "Edit(./.envrc.local)"
+                "Bash(secret reveal *)"
+                "mcp__claude_ai_Google_Drive__*"
+              ];
+            };
+            hooks.SessionStart = [
+              {
+                matcher = "*";
+                hooks = [
+                  {
+                    type = "command";
+                    command = "bash \"\${CLAUDE_PROJECT_DIR:-.}/scripts/evidence-digest.sh\"";
+                    timeout = 5;
+                  }
+                ];
+              }
+            ];
+          };
+        };
       };
 
       perSystem =
