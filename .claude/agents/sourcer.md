@@ -1,6 +1,6 @@
 ---
 name: sourcer
-description: Job-strategy research. Runs a fresh posting sweep from discovery/searches.md (jobspy, plus the Indeed connector when it answers) and de-duplicates it against existing role folders. Started by the job-strategy workflow.
+description: Job-strategy research. Runs a fresh posting sweep from discovery/searches.md (jobspy, Job Bank with verified postings flagged, plus the Indeed connector when it answers) and de-duplicates it against existing role folders. Started by the job-strategy workflow.
 model: inherit
 maxTurns: 80
 ---
@@ -36,6 +36,18 @@ maxTurns: 80
    - If the connector is absent or the run fails, say "ATS index: FAILED (<reason>)" and continue.
      It never fails the stage.
    - Never change the build, the prices or the cap: those are the operator's decision (ADR-0010 § 1).
+2d. **Job Bank (jobbank.gc.ca, free, docs/adr/0011):**
+   `python3 -I scripts/jobbank-feed.py --noc <code> ... --location <postal code or place> --radius <km> --applications "DRIVE/applications"`,
+   with the NOC codes, location and radius from the Job Bank section of `DRIVE/discovery/searches.md`
+   (the script holds no target of its own). `smoke` passes one `--noc` and `--max-pages 1`.
+   - Rows with board `jobbank:verified` were posted by a registered employer on Job Bank: only
+     those can reach the operator's Job Match profile. Rows with board `jobbank` are copies of
+     external boards; de-duplicate them against the jobspy rows like any other board.
+   - Job Bank titles are NOC-normalised ("software architect"), so do NOT apply the Staff+/AI
+     title test to them; apply the floors and deal-breakers in step 5 (the salary column is
+     the raw posted string, hourly or annual).
+   - Report its summary line (kept, verified, the verified facet per NOC) and any
+     `FAILED board: jobbank …` line. A failure never fails the stage.
 3. Try the Indeed connector once (ToolSearch "Indeed"). If it is rate-limited or absent, say so
    and continue with jobspy alone.
 3b. **Recruiter-email intake (read-only):** Kattakath Workspace `gmail_search_threads`, then

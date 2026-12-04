@@ -15,7 +15,7 @@ evidence gate, the skills and the scripts, not a new stack.
 | Job | Chosen | Beat | Why |
 |---|---|---|---|
 | Résumé format | **JSON Resume** (`@jsonresume/schema` v1.x) via the `jsonresume` wrapper over `resumed` | a Google Doc, LaTeX | A schema-validated file diffs, validates and re-renders per role; themes own the layout, so a variant changes words, never typography |
-| Discovery | **`jobspy`** + the claude.ai **Indeed connector** | a custom scraper | Both already installed; `jobspy` covers several boards in one call |
+| Discovery | **`jobspy`** + the claude.ai **Indeed connector** | a custom scraper | Both already installed; `jobspy` covers several boards in one call. Job Bank, which jobspy lacks, is a stdlib parser of its public search (ADR-0011) |
 | Evidence retrieval | *(superseded by ADR-0006: Neon, client-side embeddings)* **local pgvector** + in-DB `embed()` (nomic-embed-text on the local Ollama), via the `local-rag` setup the operator already runs | Vertex AI RAG Engine, Drive keyword search | Zero cost, on-device, already live. Vertex imports a Drive folder and reindexes changes, but is metered and would replace a working store. Drive search is keyword-only and misses paraphrase ("idempotent consumer" vs "exactly-once") |
 | Evidence source of truth | **a JSONL file in Drive** | the pgvector table itself | The table is a cache (ADR-0002). A table on one machine with no source is a single copy |
 | Posting structure | **JSON Resume job-description schema** (`job.json`; superseded schema.org `JobPosting` on 2026-11-01 — ADR-0003) | schema.org `posting.json`, a bespoke schema | The same ecosystem as the résumé; jsonresume.org extracts and matches postings in it. A page's schema.org JSON-LD still seeds it via `extract-posting.py` |

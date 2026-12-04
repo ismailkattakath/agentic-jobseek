@@ -25,12 +25,13 @@ one copy. The ADRs below record each choice here and the alternative it beat.
 | `docs/adr/0008-job-strategy-team.md` | The STRATEGY stage: an SME agent team, pipeline truth first, a blind red team, the gate in code |
 | `docs/adr/0009-weekly-strategy-run.md` | The weekly run: a local launchd job (`scripts/weekly-strategy.sh`), not a cloud routine; lite weekly, full monthly; fails loudly |
 | `docs/adr/0010-apify-trial.md` | Apify sourcing trial: ATS index wired weekly (pinned build, hard $1/week cap in code), Glassdoor rejected, LinkedIn opt-in per role |
+| `docs/adr/0011-job-bank-discover.md` | Job Bank as a DISCOVER source: the public HTML search, verified postings flagged and cross-checked; the Atom feed, open data and Apify actors rejected |
 
 ## Architecture — stages and one gate
 
 | Stage | Components | Writes to |
 |---|---|---|
-| DISCOVER | `jobspy` scraper · the claude.ai Indeed connector | `$JOBSEEK_DRIVE_DIR/discovery/` |
+| DISCOVER | `jobspy` scraper · the claude.ai Indeed connector · `scripts/jobbank-feed.py` (Job Bank, verified postings flagged; docs/adr/0011) | `$JOBSEEK_DRIVE_DIR/discovery/` |
 | SCAFFOLD | `scripts/new-application.sh` · `templates/application/` | a role folder under `$JOBSEEK_DRIVE_DIR/applications/` |
 | TAILOR | `tailor-application` skill · `jsonresume validate` · `theme/` + `scripts/render.sh` (renders and gates) · `scripts/final-check.py` | the role folder |
 | TRACK | `status.md` in the role folder | the role folder |
@@ -106,6 +107,7 @@ The settings comment (JSON cannot carry one):
 ```bash
 scripts/new-application.sh "<Company>" "<Role>"            # scaffold a role folder in Drive
 scripts/evidence.sh "<claim>" [--scope enterprise] [--full] # the evidence gate's lookup
+scripts/jobbank-feed.py --noc <code> --location <loc> --applications <dir>  # Job Bank sweep, verified flagged
 scripts/job-validate.py "<folder>/job.json"                 # job schema + completeness gate
 scripts/job-evidence.sh "<folder>" [--scope enterprise]     # one evidence query per requirement
 scripts/claims.sh search "<draft bullet>"                   # past rulings; `rebuild` after edits
