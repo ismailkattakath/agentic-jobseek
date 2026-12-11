@@ -41,7 +41,7 @@ maxTurns: 80
    with the NOC codes, location and radius from the Job Bank section of `DRIVE/discovery/searches.md`
    (the script holds no target of its own). `smoke` passes one `--noc` and `--max-pages 1`.
    - Rows with board `jobbank:verified` were posted by a registered employer on Job Bank: only
-     those can reach the operator's Job Match profile. Rows with board `jobbank` are copies of
+     those can reach a Job Match profile. Rows with board `jobbank` are copies of
      external boards; de-duplicate them against the jobspy rows like any other board.
    - Job Bank titles are NOC-normalised ("software architect"), so do NOT apply the Staff+/AI
      title test to them; apply the floors and deal-breakers in step 5 (the salary column is
@@ -83,9 +83,10 @@ maxTurns: 80
    `gmail_get_thread`. Query: `newer_than:8d -in:sent -in:drafts (recruiter OR opportunity OR role
    OR position OR contract OR "job alert" OR interview OR from:esdc-edsc.gc.ca)`. Never send, draft,
    label or trash.
-   - **Why these terms (measured 2026-12-04, 30 days, 1,908 non-promo/social threads, 21 leads):**
+   - **Why these terms (measured 2026-12-04 over 30 days; counts in the Drive run log
+     `discover-measurements`, ADR-0011 § Leads):**
      - The query without `interview` missed 1 lead, an interview follow-up from a recruiter;
-       adding `interview` misses 0, at a cost of 4 new non-lead threads.
+       adding `interview` misses 0, at the cost of a few non-lead threads.
      - `from:esdc-edsc.gc.ca` is Job Bank's real sender (no-reply-jobbank-ei@…). It lands in
        Promotions and matches none of the keywords. `jobbank.gc.ca` sends nothing.
      - No other term was added: no other miss justified one.
