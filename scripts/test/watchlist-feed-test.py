@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Tests for scripts/watchlist-feed.py on mocked Greenhouse, Ashby and Lever responses (no network,
-fabricated companies). A mutant with the location filter removed must fail this test.
+fabricated companies and places). A mutant with the location filter removed must fail this test.
 
-Kept:     Staff AI Engineer, Toronto (greenhouse) · Principal ML Engineer, Remote Canada (ashby)
-          · Staff Engineer, Agentic AI, Ontario (lever)
-Dropped:  Senior AI Engineer (not Staff+) · Staff Accountant (not AI) · Staff AI Engineer, San
-          Francisco (location) · Staff LLM Engineer matching an existing folder · a board whose
+Kept:     Staff AI Engineer, Springfield (greenhouse) · Principal ML Engineer, Remote Freedonia (ashby)
+          · Staff Engineer, Agentic AI, Northshire (lever)
+Dropped:  Senior AI Engineer (not Staff+) · Staff Accountant (not AI) · Staff AI Engineer,
+          Shelbyville (location) · Staff LLM Engineer matching an existing folder · a board whose
           response is missing (reported FAILED, the feed continues)
 """
 
@@ -32,23 +32,23 @@ json.dump(
         "jobs": [
             {
                 "title": "Staff AI Engineer",
-                "location": {"name": "Toronto, ON"},
+                "location": {"name": "Springfield, NR"},
                 "absolute_url": "https://x/1",
                 "updated_at": "2026-11-27T00:00:00Z",
             },
             {
                 "title": "Senior AI Engineer",
-                "location": {"name": "Toronto, ON"},
+                "location": {"name": "Springfield, NR"},
                 "absolute_url": "https://x/2",
             },
             {
                 "title": "Staff AI Engineer",
-                "location": {"name": "San Francisco, CA"},
+                "location": {"name": "Shelbyville, SY"},
                 "absolute_url": "https://x/3",
             },
             {
                 "title": "Staff LLM Engineer",
-                "location": {"name": "Toronto"},
+                "location": {"name": "Springfield"},
                 "absolute_url": "https://x/4",
             },
         ]
@@ -60,29 +60,29 @@ json.dump(
         "jobs": [
             {
                 "title": "Principal ML Engineer",
-                "location": "Remote - Canada",
+                "location": "Remote - Freedonia",
                 "jobUrl": "https://y/1",
                 "publishedAt": "2026-11-25",
                 "employmentType": "FullTime",
             },
             {
                 "title": "Staff Accountant",
-                "location": "Toronto",
+                "location": "Springfield",
                 "jobUrl": "https://y/2",
             },
             {
                 "title": "Member of Technical Staff, Agent Code",
-                "location": "Toronto",
+                "location": "Springfield",
                 "jobUrl": "https://y/3",
             },
             {
                 "title": "Senior Member of Technical Staff, Multimodal AI",
-                "location": "Toronto",
+                "location": "Springfield",
                 "jobUrl": "https://y/4",
             },
             {
                 "title": "Lead/Staff Product Manager (AI Automation)",
-                "location": "Canada",
+                "location": "Freedonia",
                 "jobUrl": "https://y/5",
             },
         ]
@@ -93,7 +93,7 @@ json.dump(
     [
         {
             "text": "Staff Engineer, Agentic AI",
-            "categories": {"location": "Ontario", "commitment": "Full-time"},
+            "categories": {"location": "Northshire", "commitment": "Full-time"},
             "hostedUrl": "https://z/1",
             "createdAt": 1795000000000,
         }
@@ -117,23 +117,23 @@ r = subprocess.run(
         "--fixtures",
         fx,
         "--location",
-        "toronto",
+        "springfield",
         "--location",
-        "ontario",
+        "northshire",
         "--location",
-        "canada",
+        "freedonia",
     ],
     capture_output=True,
     text=True,
 )
 out = r.stdout
 checks = {
-    "kept Toronto Staff AI (greenhouse)": "https://x/1" in out,
-    "kept Remote Canada Principal ML (ashby)": "https://y/1" in out,
-    "kept Ontario Staff Agentic (lever)": "https://z/1" in out,
+    "kept Springfield Staff AI (greenhouse)": "https://x/1" in out,
+    "kept Remote Freedonia Principal ML (ashby)": "https://y/1" in out,
+    "kept Northshire Staff Agentic (lever)": "https://z/1" in out,
     "dropped Senior": "https://x/2" not in out,
     "dropped non-AI Staff": "https://y/2" not in out,
-    "dropped US location": "https://x/3" not in out,
+    "dropped off-target location": "https://x/3" not in out,
     "dropped existing folder": "https://x/4" not in out,
     "dropped plain Member of Technical Staff": "https://y/3" not in out,
     "kept Senior Member of Technical Staff": "https://y/4" in out,
