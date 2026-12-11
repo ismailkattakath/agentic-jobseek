@@ -7,14 +7,14 @@ The collector is `scripts/whatsapp-channel-collect.js`.
 
 ## Context
 
-- **The channel:** a public WhatsApp Channel run by a Canadian IT community posts job leads,
-  events and news.
+- **The channel:** a public WhatsApp Channel run by an IT community posts job leads, events
+  and news.
 - **Where its config lives:** the link, the board label and the window are data, in the WhatsApp
   section of Drive `discovery/searches.md`.
 - **No official reading API.** WhatsApp has none for channels. The Business / Cloud API covers 1:1
   business messaging only.
-- **The operator already has the access needed.** He is signed in to web.whatsapp.com in his own
-  Chrome, and he follows the channel.
+- **The access needed:** a web.whatsapp.com session, signed in, in the operator's own Chrome,
+  that follows the channel. The sourcer checks this each run (step 2e preconditions).
 
 ## Decision
 
@@ -51,7 +51,7 @@ web.whatsapp.com session**, once a week.
 
 | Option | Why it lost |
 |---|---|
-| **A Baileys linked device on a spare number** (the pattern of the fleet's WhatsApp bot) | It adds new moving parts: a service, an auth state and a pairing flow. Linked devices log out unless the phone is online about every 14 days. An unofficial client risks a ban on an account that holds personal chats and another bot. Channel delivery in Baileys 7.0.0-rc14 was unproven. |
+| **A Baileys linked device on a spare number** (the pattern of the fleet's WhatsApp bot) | It adds new moving parts: a service, an auth state and a pairing flow. Linked devices log out unless the phone is online about every 14 days. An unofficial client risks a ban on the operator's primary account. Channel delivery in Baileys 7.0.0-rc14 was unproven. |
 | **The fleet's scrape-harness** | Its model is public HTTP. WhatsApp Web is an authenticated websocket app, so the model does not fit. |
 | **A page-wide text read** (`get_page_text`) | It leaks the operator's personal chats into the run's context. |
 
