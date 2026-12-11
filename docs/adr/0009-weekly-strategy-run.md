@@ -6,7 +6,7 @@ launchd agent in nix-config (§ 4) before it can run.
 ## 1. Problem
 
 The STRATEGY stage (ADR-0008) re-grounds a stale search, but only when someone remembers to run
-it. The operator wants it every Monday morning (Toronto time). Its outputs are:
+it. The operator wants it every Monday morning (local time). Its outputs are:
 
 - an updated **Apply List** native Google Doc;
 - new **Google Tasks** for any new due dates, never duplicated;
@@ -34,7 +34,7 @@ the Doc into its folder.
 
 ## 3. Decision
 
-### 3.1 A launchd agent runs `scripts/weekly-strategy.sh` every Monday at 07:00, Toronto time
+### 3.1 A launchd agent runs `scripts/weekly-strategy.sh` every Monday at 07:00, local time
 
 The runner is in this repo. The schedule is declared in nix-config. Each step fails closed and
 exits non-zero:
