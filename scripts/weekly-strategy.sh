@@ -76,6 +76,13 @@ fail() { # fail <exit-code> <stage> <message>
   exit "$code"
 }
 
+# The headless Workspace route (ADR-0009 § 3.5): .mcp.json's kws-headless server, signed in once
+# with Claude Code's own OAuth. Its grant is the portal's 336 h session: when it lapses, step 0
+# prints "RESULT: FAIL connector" and this ONE fixed line is the /fail reason. No double quotes:
+# fail() puts it inside an osascript string. The backticks are literal text, not a substitution.
+# shellcheck disable=SC2016
+KWS_HEADLESS_FIX='Kattakath Workspace portal (kws-headless) absent or its grant expired: run `claude mcp login kws-headless` in the agentic-jobseek dir (the portal grant lasts 336 h)'
+
 # --- 1. preflight: every hard dependency, before any agent starts ---
 [ -n "${JOBSEEK_DRIVE_DIR:-}" ] && [ -d "$JOBSEEK_DRIVE_DIR/applications" ] ||
   fail 1 preflight "JOBSEEK_DRIVE_DIR unset or Drive not mounted (env: $envinfo)"
@@ -99,7 +106,7 @@ prompt="$(
   cat <<EOF
 Weekly job-strategy run, $date, mode=$mode. This is the operator's stored procedure (docs/adr/0009); run it exactly.
 THE RULE (verbatim, absolute): "ABSOLUTELY THERE SHOULD NEVER BE AN OVERRIDE TO MY KATTAKAKATH GOOGLE WORKSPACE FIRST RULE UNDER NO CIRCUMSTANCES, AMONG WHICH NATIVE GOOGLE DOCS USAGE AND NEVER DOCX ROUTE IS THE CORE."
-0. If no mcp__claude_ai_Kattakath_Workspace__* tool is available (ToolSearch "+Kattakath_Workspace drive"), print exactly "RESULT: FAIL connector" and stop.
+0. The Kattakath Workspace portal is the mcp__kws-headless__* server here (.mcp.json; claude.ai connectors do not load under this token). If no mcp__kws-headless__* tool is available (ToolSearch "+kws-headless drive"), or its first call fails to authenticate, print exactly "RESULT: FAIL connector" and stop. Every "Kattakath Workspace <tool>" in the skills means mcp__kws-headless__<tool> in this run.
 1. Follow .claude/skills/job-strategy/SKILL.md. Run the job-strategy Workflow with args {drive: "$JOBSEEK_DRIVE_DIR", out: "$scratch/out", scratch: "$scratch/work", repo: "$repo", date: "$date", minRoles: 10, lite: $([ "$mode" = lite ] && echo true || echo false)}.
 2. Gate: python3 -I scripts/strategy-check.py "$scratch/out" --min-roles 10 $([ "$mode" = lite ] && echo --lite). On FAIL print "RESULT: FAIL gate" and stop.
 3. Publish the Apply List (and, in a full run, the strategy, shortlist and red-team reports) as native Google Docs DIRECTLY in the strategy/ folder, parentId = "${KATTAKATH_WS_TRUSTED_PARENTS}" (the one trusted outbox; never create a dated subfolder: its new id is untrusted and the headless write would be refused), titled "<Report> — $date", via drive_create_file + text/markdown. Before publishing: put the usage guide's link on the Apply List's first line under its title (drive_search_files title = 'How to Use the Job Search System', not trashed; "Using this system: [How to Use the Job Search System](url)"), then run scripts/doc-render-check.py --lint on every file (fix any <word> placeholder to [word]). After publishing, check each with scripts/doc-render-check.py --source <file.md> on its HTML export. A refused write prints "RESULT: FAIL publish" and stops.
@@ -112,7 +119,8 @@ THE RULE (verbatim, absolute): "ABSOLUTELY THERE SHOULD NEVER BE AN OVERRIDE TO 
 EOF
 )"
 errf="$scratch/claude.stderr"
-out="$(claude -p "$prompt" --permission-mode bypassPermissions 2>"$errf")"
+# </dev/null: with no stdin redirect, -p waits 3 s for piped input ("no stdin data received").
+out="$(claude -p "$prompt" --permission-mode bypassPermissions </dev/null 2>"$errf")"
 rc=$?
 err="$(cat "$errf" 2>/dev/null)"
 [ -n "$err" ] && printf '%s\n' "$err" >>"$log"
@@ -129,7 +137,7 @@ tokens="$(printf '%s\n' "$out" | grep -E '^TOKENS: ' | tail -1)"
 echo "$(date -u +%FT%TZ) ${tokens:-TOKENS: not reported}" >>"$log"
 case "$result" in
 "RESULT: OK") ;;
-"RESULT: FAIL connector") fail 1 preflight "Kattakath connector absent in the headless session" ;;
+"RESULT: FAIL connector") fail 1 connector "$KWS_HEADLESS_FIX" ;;
 "RESULT: FAIL publish") fail 3 publish "a Drive write was refused (C10 trusted parents?)" ;;
 "RESULT: FAIL "*) fail 2 run "${result#RESULT: FAIL }" ;;
 *) fail 2 run "no RESULT line: the run did not finish" ;;

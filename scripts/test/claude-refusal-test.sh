@@ -7,6 +7,8 @@
 #   403 on stdout   -> exit non-zero, the cause line on stderr
 #   403 on stderr   -> the same
 #   success         -> exit 0, no cause line (unchanged)
+#   no connector    -> exit 1, ONE fixed line naming the fix (`claude mcp login kws-headless`)
+#   prompt + stdin  -> step 0 names the kws-headless prefix; claude's stdin is /dev/null
 #   under runitor   -> the /fail ping's body carries the cause (a loopback stub stands in for
 #                      healthchecks.io; skipped only when runitor is not on PATH)
 set -u
@@ -28,7 +30,10 @@ chmod +x "$repo/scripts/weekly-strategy.sh" "$repo/scripts/evidence.sh"
 msg='Your organization has disabled Claude subscription access for Claude Code · Use an Anthropic API key instead, or ask your admin to enable access'
 cat >"$t/bin/claude" <<EOF
 #!/bin/sh
+[ -n "\${CLAUDE_ARGV_LOG:-}" ] && printf '%s\n' "\$@" >"\$CLAUDE_ARGV_LOG"
+[ -n "\${CLAUDE_STDIN_LOG:-}" ] && cat >"\$CLAUDE_STDIN_LOG"
 case "\${CLAUDE_STUB:-ok}" in
+  no-connector) printf 'RESULT: FAIL connector\n'; exit 0 ;;
   403-stdout) echo '$msg'; exit 1 ;;
   403-stderr) echo '$msg' >&2; exit 1 ;;
   *) printf 'SUMMARY: new=1 due=0\nRESULT: OK\n'; exit 0 ;;
@@ -61,6 +66,26 @@ rc=$?
 check "success: exits 0 (got $rc)" $?
 ! grep -q "$cause" "$t/err" "$t/out"
 check "success: no cause line" $?
+
+# --- the headless Workspace server (kws-headless, .mcp.json): a missing or expired grant ---
+fix='claude mcp login kws-headless'
+CLAUDE_STUB=no-connector bash "$repo/scripts/weekly-strategy.sh" --lite >"$t/out" 2>"$t/err"
+rc=$?
+[ "$rc" -eq 1 ]
+check "no-connector: exits 1, a preflight failure (got $rc)" $?
+[ "$(grep -c "$fix" "$t/err")" -eq 1 ]
+check "no-connector: one stderr line names the fix" $?
+grep -q '336 h' "$t/err"
+check "no-connector: the line names the grant's 336 h lifetime" $?
+
+# claude must not wait on an inherited stdin ("no stdin data received in 3s"), and step 0 must
+# probe the server the run actually has: kws-headless, not the claude.ai connector.
+printf 'LEAKED-STDIN\n' | CLAUDE_STUB=ok CLAUDE_ARGV_LOG="$t/argv" CLAUDE_STDIN_LOG="$t/stdin" \
+  bash "$repo/scripts/weekly-strategy.sh" --lite >/dev/null 2>&1
+! grep -q LEAKED-STDIN "$t/stdin"
+check "stdin: claude -p reads /dev/null, not the caller's stdin" $?
+grep -q 'mcp__kws-headless__' "$t/argv" && ! grep -q 'mcp__claude_ai_Kattakath_Workspace__' "$t/argv"
+check "prompt: step 0 probes mcp__kws-headless__*, not the claude.ai prefix" $?
 
 # --- end to end through the real runitor, as the launchd agent runs it ---
 if command -v runitor >/dev/null 2>&1 && command -v python3 >/dev/null 2>&1; then
@@ -97,6 +122,11 @@ PY
   check "runitor: pinged /fail" $?
   awk '/^PATH .*\/fail/{f=1;next} /^PATH /{f=0} f' "$t/hits" | grep -q "$cause"
   check "runitor: the /fail body carries the cause" $?
+  : >"$t/hits"
+  CLAUDE_STUB=no-connector PING_KEY=test-key runitor -api-url "$url" -slug jobseek-weekly \
+    -on-nonzero-exit fail -- bash "$repo/scripts/weekly-strategy.sh" --lite >/dev/null 2>&1
+  awk '/^PATH .*\/fail/{f=1;next} /^PATH /{f=0} f' "$t/hits" | grep -q "$fix"
+  check "runitor: a dead kws-headless grant's /fail body names the fix" $?
   : >"$t/hits"
   CLAUDE_STUB=ok PING_KEY=test-key runitor -api-url "$url" -slug jobseek-weekly \
     -on-nonzero-exit fail -- bash "$repo/scripts/weekly-strategy.sh" --lite >/dev/null 2>&1

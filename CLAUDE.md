@@ -98,7 +98,7 @@ The settings comment (JSON cannot carry one):
 | `.claude/skills/` | The procedures, one directory per skill — read the directory |
 | `apps-script/inbox-drop/` | The Drive drop the cloud routine uploads proposals to (ADR-0006 § 4h); deployed by `scripts/drop-deploy.sh` (clasp, the operator's login), its TOKEN and FOLDER_ID live in Script Properties |
 | `docs/adr/` | The decisions and what they beat |
-| `.mcp.json` | **Deliberately empty** — everything used is user scope or a plugin (ADR-0001) |
+| `.mcp.json` | ONE server, `kws-headless`: the Kattakath Workspace portal for the headless weekly run (ADR-0009 § 3.5); everything else is user scope or a plugin (ADR-0001) |
 
 ## Commands
 

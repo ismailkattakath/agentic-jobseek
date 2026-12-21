@@ -1,4 +1,9 @@
 {
-  "_comment": "Deliberately empty of servers — ADR-0001. Everything this project uses is user scope: the Kattakath Workspace connector (every Google app, .claude/rules/google-workspace-first.md) and the Indeed connector. The evidence store is reached by scripts/evidence.sh (psql on Neon), not an MCP server. Declaring copies here would create a second pin to drift.",
-  "mcpServers": {}
+  "_comment": "One server, for the HEADLESS weekly run only (ADR-0009 § 3.5): kws-headless is the Kattakath Workspace portal under Claude Code's own OAuth, because claude.ai connectors never load under the setup-token the launchd job uses. URL only, no secret: `claude mcp login kws-headless` stores the grant in the Keychain (336 h, then a browser re-login). Every other server stays user scope or a plugin (ADR-0001).",
+  "mcpServers": {
+    "kws-headless": {
+      "type": "http",
+      "url": "https://mcp.kattakath.com/mcp"
+    }
+  }
 }

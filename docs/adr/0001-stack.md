@@ -24,7 +24,9 @@ evidence gate, the skills and the scripts, not a new stack.
 
 ## Rejected
 
-- **A `.mcp.json` full of servers.** Everything above is user scope or a plugin.
+- **A `.mcp.json` full of servers.** Everything above is user scope or a plugin. The one
+  exception is `kws-headless`, the headless weekly run's Workspace route (ADR-0009 § 3.5): no
+  user-scope copy of it exists, so it is not a second pin.
 - **`jsonresume` in the flake.** It is the fleet's wrapper and renders through a system Chrome;
   a copy here would be a second pin. The flake (adopted 2026-11-01, the agentic-nomad shape)
   provides everything else the scripts call, and its `project-gate` runs shellcheck plus a

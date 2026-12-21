@@ -22,7 +22,7 @@ It must **fail loudly**.
 | `scripts/evidence.sh`: Neon via the Keychain secret (`secret exec`) | ❌ no Keychain. The routine reaches Neon only read-only through a network secret | ✅ |
 | Ollama query embeddings (`scripts/embed.py`) | ❌ none; the routine embeds with fastembed instead (ADR-0006) | ✅ |
 | `jobspy` sweep | ⚠️ Limited network; LinkedIn returned 429 even locally | ✅ (rate limits still apply) |
-| Kattakath Workspace connector | ⚠️ "may be absent in headless/cron runs" | ✅ available in `-p` (plugin README, Headless row) |
+| Kattakath Workspace connector | ⚠️ "may be absent in headless/cron runs" | ❌ under the job's setup-token (2026-12-21); ✅ as `.mcp.json`'s `kws-headless` (§ 3.5) |
 | Kattakath guarded writes in `-p` | n/a | ❌ **refused, not prompted** (plugin README) |
 | …`gmail_create_draft` | | ✅ not guarded |
 | …`tasks_manage_task` create | | ✅ silent; only `delete` and `clear_completed` ask (C1) |
@@ -107,6 +107,29 @@ refuse every ask. **Shipped** in kattakath-workspace 3.7.0 (kattakath/skills `b8
 - **Heartbeat:** none in the script. nix-config's runitor wrapper is the only pinger (§ 3.1 step 5),
   so the ping key never reaches this repo, argv or the log.
 
+### 3.5 The headless Workspace route: `.mcp.json`'s `kws-headless` (2026-12-21)
+
+The claude.ai connector does not load in this job: connectors load "only when your active
+authentication method is a claude.ai subscription login" (code.claude.com/docs/en/mcp), and
+the job runs on a `claude setup-token` credential. So the run reaches the SAME portal
+(`https://mcp.kattakath.com/mcp`) as a plain HTTP server under Claude Code's own OAuth.
+
+- **Where it is declared:** `.mcp.json` (project scope, URL only) and `enabledMcpjsonServers`
+  in the generated `.claude/settings.json` (`flake.nix`). The approval counts only in a
+  trusted checkout, which the main checkout is.
+- **The grant:** one interactive `claude mcp login kws-headless` in this checkout. Claude Code
+  keeps the token in the Keychain and refreshes it in `-p`. The portal's grant lasts **336 h**,
+  then a browser re-login is needed (about every second Monday).
+- **When it lapses:** step 0 prints `RESULT: FAIL connector`. The script exits 1 with ONE fixed
+  line, the heartbeat's `/fail` reason: `FAIL [connector] … run claude mcp login kws-headless …`.
+- **Guards still bind:** the kattakath-workspace plugin's hooks match `^mcp__.+__<tool>$`, so the
+  write guard (C10 trusted parents) and the native-Doc guard cover `mcp__kws-headless__*`.
+  `foreign-guard` keys on google|gmail|gdrive in the server name, so it does not treat this
+  server as foreign.
+- **Rejected:** going direct to Google's MCP servers with a minted token (loses the portal's
+  allowlist and logging); an API key (connectors never load under one either); the plugin's own
+  copy of the server (`deniedMcpServers` in nix-config denies it by name).
+
 ## 4. The nix-config spec
 
 - **Agent:** `launchd.user.agents.agentic-jobseek-weekly` runs
@@ -134,7 +157,6 @@ refuse every ask. **Shipped** in kattakath-workspace 3.7.0 (kattakath/skills `b8
 - That the Workflow tool runs inside a headless `claude -p` session. The first dry run settles it;
   the fallback is to run the five agents through the Agent tool in the same order.
 
-That claude.ai connectors stay attached to a **headless** local session. The plugin README
-records it as "yes", but no scheduled run has exercised it here yet. **First run:** a dry run
-from a terminal with `claude -p` before the launchd agent is loaded. If the connector is absent,
-the preflight fails loudly, instead of the run publishing nothing quietly.
+That the 336 h grant is absolute, not sliding. The Cloudflare docs do not say. **Re-check on
+2026-12-29** (day 8): the same read-only headless Drive call in this checkout. Measured
+2026-12-21: the claude.ai connector is absent under the setup-token, so § 3.5 replaced it.

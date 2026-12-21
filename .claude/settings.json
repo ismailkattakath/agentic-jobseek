@@ -5,7 +5,9 @@
     "pr": "",
     "sessionUrl": false
   },
-  "enabledMcpjsonServers": [],
+  "enabledMcpjsonServers": [
+    "kws-headless"
+  ],
   "hooks": {
     "SessionStart": [
       {

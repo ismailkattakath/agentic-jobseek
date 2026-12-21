@@ -48,7 +48,8 @@
         claude = {
           enable = true;
           settings = {
-            enabledMcpjsonServers = [ ];
+            # Approves .mcp.json's one server, the headless weekly run's Workspace route (ADR-0009 § 3.5).
+            enabledMcpjsonServers = [ "kws-headless" ];
             permissions = {
               allow = [
                 "Read(./docs/**)"
