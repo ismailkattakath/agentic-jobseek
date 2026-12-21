@@ -14,7 +14,8 @@ src="$(cd "$(dirname "$0")/../.." && pwd)"
 t="$(mktemp -d)"
 cause='claude.ai refused the subscription token'
 
-# --- a temp copy of the repo: the script finds its lib and evidence.sh relative to itself ---
+# --- a temp copy of the repo: the script finds its lib and evidence.sh relative to itself.
+# It runs as `bash <script>`: the Linux Nix sandbox has no /usr/bin/env for its shebang (exit 126). ---
 repo="$t/repo"
 mkdir -p "$repo/scripts/lib" "$t/drive/applications" "$t/bin"
 cp "$src/scripts/weekly-strategy.sh" "$repo/scripts/"
@@ -44,7 +45,7 @@ check() { # check <name> <condition-exit-code>
 }
 
 for mode in 403-stdout 403-stderr; do
-  CLAUDE_STUB=$mode "$repo/scripts/weekly-strategy.sh" --lite >"$t/out" 2>"$t/err"
+  CLAUDE_STUB=$mode bash "$repo/scripts/weekly-strategy.sh" --lite >"$t/out" 2>"$t/err"
   rc=$?
   [ "$rc" -ne 0 ]
   check "$mode: exits non-zero (got $rc)" $?
@@ -54,7 +55,7 @@ for mode in 403-stdout 403-stderr; do
   check "$mode: one cause line, not the raw 403 text twice" $?
 done
 
-CLAUDE_STUB=ok "$repo/scripts/weekly-strategy.sh" --lite >"$t/out" 2>"$t/err"
+CLAUDE_STUB=ok bash "$repo/scripts/weekly-strategy.sh" --lite >"$t/out" 2>"$t/err"
 rc=$?
 [ "$rc" -eq 0 ]
 check "success: exits 0 (got $rc)" $?
@@ -88,7 +89,7 @@ PY
   url="http://127.0.0.1:$(cat "$t/port")"
   : >"$t/hits"
   CLAUDE_STUB=403-stderr PING_KEY=test-key runitor -api-url "$url" -slug jobseek-weekly \
-    -on-nonzero-exit fail -- "$repo/scripts/weekly-strategy.sh" --lite >/dev/null 2>&1
+    -on-nonzero-exit fail -- bash "$repo/scripts/weekly-strategy.sh" --lite >/dev/null 2>&1
   rc=$?
   [ "$rc" -ne 0 ]
   check "runitor: exits non-zero (got $rc)" $?
@@ -98,7 +99,7 @@ PY
   check "runitor: the /fail body carries the cause" $?
   : >"$t/hits"
   CLAUDE_STUB=ok PING_KEY=test-key runitor -api-url "$url" -slug jobseek-weekly \
-    -on-nonzero-exit fail -- "$repo/scripts/weekly-strategy.sh" --lite >/dev/null 2>&1
+    -on-nonzero-exit fail -- bash "$repo/scripts/weekly-strategy.sh" --lite >/dev/null 2>&1
   ! grep -q '/fail' "$t/hits" && grep -Eq '^PATH /test-key/jobseek-weekly(\?|$)' "$t/hits"
   check "runitor: success pings success, never /fail" $?
   kill "$hc" 2>/dev/null
