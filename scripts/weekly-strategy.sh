@@ -15,6 +15,8 @@
 #   Heartbeat: NOT here. nix-config's wrapper runs this script under runitor with the fleet's one
 #   ping key (healthchecks.io check jobseek-weekly): start, success on exit 0, /fail on non-zero.
 #   A second pinger here would need a second copy of that key. Any failure shows a notification.
+#   runitor posts this script's output as the ping body, so each failure's one "FAIL [stage]"
+#   stderr line IS the /fail reason (e.g. "FAIL [auth] claude.ai refused the subscription token").
 #   Run log: $JOBSEEK_DRIVE_DIR/runs/weekly-<date>.log (a machine log, not a human document).
 #
 # The operator's rule (verbatim, absolute, .claude/rules/google-workspace-first.md): "ABSOLUTELY
@@ -26,6 +28,8 @@ set -uo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # shellcheck source=scripts/lib/weekly-notify.sh
 . "$repo/scripts/lib/weekly-notify.sh"
+# shellcheck source=scripts/lib/claude-refusal.sh
+. "$repo/scripts/lib/claude-refusal.sh"
 cd "$repo" || exit 1
 mode=auto
 dry=0
@@ -107,12 +111,20 @@ THE RULE (verbatim, absolute): "ABSOLUTELY THERE SHOULD NEVER BE AN OVERRIDE TO 
 6. Nothing is submitted to any portal and no email is sent. Print the workflow's token use as one line, exactly "TOKENS: mode=<mode> spent=<spent> cap=<cap> apify_usd=<the sourcer's apify_usd, or 0 if the ATS index did not run>" (from its returned tokens object; a budget breach throws, which is "RESULT: FAIL budget"). Then print exactly "RESULT: OK" at the end.
 EOF
 )"
-out="$(claude -p "$prompt" --permission-mode bypassPermissions 2>>"$log")"
+errf="$scratch/claude.stderr"
+out="$(claude -p "$prompt" --permission-mode bypassPermissions 2>"$errf")"
 rc=$?
+err="$(cat "$errf" 2>/dev/null)"
+[ -n "$err" ] && printf '%s\n' "$err" >>"$log"
 printf '%s\n' "$out" >>"$log"
 rm -rf "$scratch"
-[ $rc -eq 0 ] || fail 2 run "claude -p exited $rc"
 result="$(printf '%s\n' "$out" | grep -E '^RESULT: ' | tail -1)"
+# Name a refused subscription (claude.ai 403) instead of a bare exit code. Only on the failure
+# path: a run that finished may legitimately quote the phrase in its own output.
+if [ $rc -ne 0 ] || [ -z "$result" ]; then
+  cause="$(claude_refusal "$out$err")" && fail 2 auth "$cause"
+fi
+[ $rc -eq 0 ] || fail 2 run "claude -p exited $rc"
 tokens="$(printf '%s\n' "$out" | grep -E '^TOKENS: ' | tail -1)"
 echo "$(date -u +%FT%TZ) ${tokens:-TOKENS: not reported}" >>"$log"
 case "$result" in

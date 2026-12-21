@@ -168,6 +168,7 @@
                   poppler-utils
                   verapdf
                   nodejs
+                  runitor
                 ];
               }
               ''
@@ -257,6 +258,9 @@
                 python3 scripts/test/env-drift-test.py
                 # The success ping: notifies with counts, without SUMMARY, never on a dry run, never fails.
                 bash scripts/test/weekly-notify-test.sh
+                # claude.ai's 403 (subscription access disabled) fails loudly: non-zero, a named
+                # cause, and runitor's /fail body carries it (loopback stub, no network).
+                bash scripts/test/claude-refusal-test.sh
                 touch "$out"
               '';
         };
