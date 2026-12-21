@@ -14,7 +14,9 @@ window do the same thing:
      GitLab too, when $JOBSEEK_GITLAB_TOKEN (a read_api token) is set — or, on the operator's
      Mac, through a logged-in `glab`: every member project's default-branch commits in the
      window (merges and deletion-scheduled projects skipped), each with its full message, the
-     changed paths and the diff (capped at GITLAB_DIFF_CAP characters). Writes gitlab.json. A
+     changed paths and the diff (capped at GITLAB_DIFF_CAP characters). A 429/503 waits what the
+     server asks (Retry-After / RateLimit-Reset, capped); a diff still rate-limited is skipped
+     and listed in discovery.json `notes`, never `errors`. Writes gitlab.json. A
      model cannot do this step: a connector's output reaches its context, never a file, so it
      could only write the diffs by retyping them (no run ever did — ADR-0006 § 4k).
   2. GROUP — scripts/group.py over those files and gitlab.json (or --gitlab, a file the caller
@@ -106,6 +108,28 @@ GITLAB_API = "https://gitlab.com/api/v4/"
 GITLAB_DIFF_CAP = (
     12000  # characters of diff per commit; the drafter reads it in its brief
 )
+GITLAB_RATE_ATTEMPTS = 5  # a 429/503 is retried, waiting what the server asks for
+GITLAB_WAIT_CAP_S = 120  # never more than this per wait, whatever the header says
+
+
+class GitLabHTTPError(RuntimeError):
+    """A GitLab call that still failed after its retries; `code` is the last HTTP status."""
+
+    def __init__(self, msg, code):
+        super().__init__(msg)
+        self.code = code
+
+
+def _rate_wait(headers, attempt):
+    """Seconds to wait after a 429/503: Retry-After (seconds), else until RateLimit-Reset
+    (epoch), else the old 10 s × attempt; capped at GITLAB_WAIT_CAP_S. GitLab sends both
+    headers on a throttled response (docs.gitlab.com, user/gitlab_com § rate limits)."""
+    for name, fn in (("Retry-After", float), ("RateLimit-Reset", lambda v: float(v) - time.time())):  # fmt: skip
+        try:
+            return min(max(fn(headers.get(name)), 0), GITLAB_WAIT_CAP_S)
+        except (TypeError, ValueError):  # absent, or an HTTP-date Retry-After
+            continue
+    return min(10 * attempt, GITLAB_WAIT_CAP_S)
 
 
 class GitLab:
@@ -127,16 +151,21 @@ class GitLab:
         req = urllib.request.Request(
             GITLAB_API + path, headers={"PRIVATE-TOKEN": self.token}
         )
-        for attempt in (1, 2, 3):
+        attempt = 0
+        while True:
+            attempt += 1
             try:
                 with urllib.request.urlopen(req, timeout=60) as f:
                     return json.load(f)
             except urllib.error.HTTPError as e:
-                if e.code in (429, 500, 502, 503) and attempt < 3:
+                if e.code in (429, 503) and attempt < GITLAB_RATE_ATTEMPTS:
+                    time.sleep(_rate_wait(e.headers, attempt))
+                    continue
+                if e.code in (500, 502) and attempt < 3:
                     time.sleep(10 * attempt)
                     continue
-                raise RuntimeError(
-                    f"GitLab {path.split('?')[0]}: HTTP {e.code}"
+                raise GitLabHTTPError(
+                    f"GitLab {path.split('?')[0]}: HTTP {e.code}", e.code
                 ) from None
 
     def all(self, path):
@@ -158,12 +187,20 @@ def gitlab_discover(since, until, out):
         if "-deletion_scheduled-" not in p["path_with_namespace"]
     ]  # fmt: skip
     rng = urllib.parse.urlencode({"since": iso(since), "until": iso(until)})
-    commits = []
+    commits, notes = [], []
     for p in projects:
         for c in gl.all(f"projects/{p['id']}/repository/commits?{rng}"):
             if len(c.get("parent_ids") or []) > 1:
                 continue  # a merge commit: its work is in the commits it merges
-            files = gl.all(f"projects/{p['id']}/repository/commits/{c['id']}/diff")
+            try:
+                files = gl.all(f"projects/{p['id']}/repository/commits/{c['id']}/diff")
+            except GitLabHTTPError as e:
+                if e.code != 429:
+                    raise
+                # One throttled diff costs that commit's diff, not the run: the commit and its
+                # message stay, and the run file says so in `notes` (no heartbeat /fail).
+                notes.append(f"diff skipped: rate-limited {p['path_with_namespace']}@{c['id'][:12]}")  # fmt: skip
+                files = []
             diff = "".join(f"--- {f['new_path']}\n{f.get('diff', '')}\n" for f in files)
             if len(diff) > GITLAB_DIFF_CAP:
                 diff = (
@@ -178,7 +215,7 @@ def gitlab_discover(since, until, out):
     commits.sort(key=lambda c: (c["project"], c["date"], c["sha"]))
     path = os.path.join(out, "gitlab.json")
     json.dump(commits, open(path, "w"), indent=1, ensure_ascii=False)
-    return path, len(projects)
+    return path, len(projects), notes
 
 
 def dedupe(items, key):
@@ -302,9 +339,12 @@ def main(argv=None):
         disc = discover(author, parse(a.since), parse(a.until_at), S)
     if not a.gitlab and not a.skip_discovery:
         try:
-            a.gitlab, disc["gitlab_projects"] = gitlab_discover(
+            a.gitlab, disc["gitlab_projects"], gl_notes = gitlab_discover(
                 parse(a.since), parse(a.until_at), S
             )
+            disc["notes"] = (
+                disc.get("notes", []) + gl_notes
+            )  # assemble.py → run file `notes`
         except RuntimeError as e:
             disc["errors"].append(
                 f"GitLab: {e}"

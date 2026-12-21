@@ -149,7 +149,8 @@ def main(argv=None):
         "proposals": counts,
         "drafter": a.drafter,
         "errors": errors,
-        "notes": a.note,
+        "notes": a.note
+        + disc.get("notes", []),  # prepare.py's: e.g. a rate-limited diff skipped
     }
     out = {}
     if lines:

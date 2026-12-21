@@ -83,7 +83,10 @@ scratch directory `S`; never read group bodies or drafts yourself.
    but check the variable is set without printing it (see Inputs). A connector cannot do this
    step: its output reaches your context, never a file, so the diffs could only be retyped
    (ADR-0006 § 4k). If the token is missing or GitLab fails, `prepare.py` puts the error in the
-   run file's `errors`; there is no fallback.
+   run file's `errors`; there is no fallback. A 429/503 is retried (5 attempts, each wait the
+   server's `Retry-After`/`RateLimit-Reset`, capped at 120 s); a commit whose DIFF is still
+   rate-limited keeps its message and lands in `notes` (`diff skipped: rate-limited …`), not
+   `errors`, so one throttled diff does not ping `/fail`.
 3. **Prepare — two script phases, one sentence step of yours between them.**
    - `python3 scripts/prepare.py --phase group --since <since> --until-at <until_at> --out S
      [--max-groups <max_groups>]` discovers on GitHub and GitLab (paged, split under

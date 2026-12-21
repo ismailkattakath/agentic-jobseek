@@ -29,7 +29,7 @@ def prepared(root):
     for k in ("prs", "issues", "commits"):
         json.dump(fx[k], open(os.path.join(root, f"{k}.json"), "w"))
     json.dump(fx["gitlab"], open(os.path.join(root, "gitlab.json"), "w"))
-    json.dump({"github_prs": len(fx["prs"]), "github_issues": len(fx["issues"]), "github_commits_raw": len(fx["commits"]), "errors": []}, open(os.path.join(root, "discovery.json"), "w"))  # fmt: skip
+    json.dump({"github_prs": len(fx["prs"]), "github_issues": len(fx["issues"]), "github_commits_raw": len(fx["commits"]), "errors": [], "notes": ["diff skipped: rate-limited acme/widgets@abcdef012345"]}, open(os.path.join(root, "discovery.json"), "w"))  # fmt: skip
     run(os.path.join(SCRIPTS, "prepare.py"), "--since", "2026-01-01T00:00:00Z", "--until-at", "2026-01-11T00:00:00Z", "--out", root, "--gitlab", os.path.join(root, "gitlab.json"), "--skip-discovery", "--offline")  # fmt: skip
 
 
@@ -59,6 +59,11 @@ with tempfile.TemporaryDirectory() as a, tempfile.TemporaryDirectory() as b:
     assert any(
         e.startswith(f"draft invalid: {keys[0][0]}") for e in run_file["errors"]
     ), run_file["errors"]
+    # prepare.py's notes (a rate-limited diff skipped) reach the run file's notes, not its errors
+    assert run_file["notes"] == [
+        "diff skipped: rate-limited acme/widgets@abcdef012345"
+    ], run_file["notes"]
+    assert not any("rate-limited" in e for e in run_file["errors"]), run_file["errors"]
     spec = importlib.util.spec_from_file_location(
         "fp", os.path.join(SCRIPTS, "proposal-fingerprint.py")
     )

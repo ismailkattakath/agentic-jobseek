@@ -225,6 +225,8 @@
                 PY
                 # prepare.py → briefs (deterministic) and assemble.py → validated proposal (§ 4j)
                 python3 scripts/test/pipeline-test.py
+                # prepare.py's GitLab client: 429/503 waits Retry-After/RateLimit-Reset; a throttled diff is a note.
+                python3 scripts/test/prepare-gitlab-test.py
                 # Own theme: render JSON Resume's public sample (MIT), then gate it — ATS-style text
                 # order + completeness, and PDF/UA-1 conformance. A real résumé never enters the build.
                 export HOME="$PWD"   # typst and veraPDF want a writable home in the sandbox
