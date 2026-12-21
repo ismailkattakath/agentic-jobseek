@@ -81,7 +81,10 @@ s.serve_forever()
 PY
   python3 -I "$t/hc.py" "$t/hits" "$t/port" &
   hc=$!
-  for _ in 1 2 3 4 5 6 7 8 9 10; do [ -s "$t/port" ] && break; sleep 0.2; done
+  for _ in 1 2 3 4 5 6 7 8 9 10; do
+    [ -s "$t/port" ] && break
+    sleep 0.2
+  done
   url="http://127.0.0.1:$(cat "$t/port")"
   : >"$t/hits"
   CLAUDE_STUB=403-stderr PING_KEY=test-key runitor -api-url "$url" -slug jobseek-weekly \
