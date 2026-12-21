@@ -26,13 +26,14 @@ venv=/opt/fe
 cache="${FASTEMBED_CACHE_PATH:-/opt/fastembed-cache}"
 
 # 1. fastembed in its own venv (never the system Python), at the version whose vectors were proven
-#    matching the local Ollama ones (cosine 0.999999-1.000001 with fastembed 0.9.1 + onnxruntime
-#    1.31.1, measured 2026-11-02; scripts/embed.py). A bump re-measures that parity first.
+#    matching the local Ollama ones (cosine 1.000000 on 5 texts with fastembed 0.10.0 + onnxruntime
+#    1.31.1, measured 2026-12-21; 0.9.1 gave 0.999999-1.000001 on 2026-11-02; scripts/embed.py).
+#    A bump re-measures that parity first.
 #    pip is the one the venv's Python bundles (ensurepip): no unpinned `--upgrade pip`.
 if [ ! -x "$venv/bin/python" ]; then
   python3 -m venv "$venv"
 fi
-"$venv/bin/python" -m pip install --quiet fastembed==0.9.1 onnxruntime==1.31.1
+"$venv/bin/python" -m pip install --quiet fastembed==0.10.0 onnxruntime==1.31.1
 
 # 2. the embedding model, cached where the routine reads it
 mkdir -p "$cache"
