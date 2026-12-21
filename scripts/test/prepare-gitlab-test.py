@@ -116,13 +116,15 @@ def case_4():
     assert sleeps == [10, 20] and len(calls) == 3, (sleeps, calls)
 
 
-def discover(routes):
+def discover(routes, called=None):
     """main() --phase group with GitHub stubbed out; returns discovery.json and gitlab.json."""
     reset()
     serve(routes)
     out = tempfile.mkdtemp()
 
     def fake_github(author, since, until, out_dir):
+        if called is not None:
+            called.append(1)
         for k in ("prs", "issues", "commits"):
             json.dump([], open(os.path.join(out_dir, f"{k}.json"), "w"))
         return {
@@ -169,6 +171,42 @@ def case_6():
     assert not disc.get("notes"), disc
 
 
+# 7. --gitlab-only → no GitHub discovery call at all; GitLab still runs; notes say so
+def case_7():
+    reset()
+    serve([
+        ("projects?membership", [[PROJECT]]),
+        ("/diff", [[{"new_path": "cache.py", "diff": "+x\n"}]]),
+        ("/repository/commits?", [[COMMIT]]),
+    ])  # fmt: skip
+    out = tempfile.mkdtemp()
+
+    def no_github(*a):
+        raise AssertionError("GitHub discovery called under --gitlab-only")
+
+    prepare.discover = no_github
+    prepare.main(["--phase", "group", "--offline", "--gitlab-only", "--since", "2026-01-01T00:00:00Z",
+                  "--until-at", "2026-01-11T00:00:00Z", "--out", out])  # fmt: skip
+    disc = json.load(open(os.path.join(out, "discovery.json")))
+    assert disc["errors"] == [] and disc["github_prs"] == 0, disc
+    assert any("GitHub discovery skipped" in n for n in disc["notes"]), disc
+    assert disc["gitlab_commits"] == 1, disc
+    for k in ("prs", "issues", "commits"):
+        assert json.load(open(os.path.join(out, f"{k}.json"))) == [], k
+
+
+# 8. without the switch: GitHub discovery IS called, and no skip note
+def case_8():
+    called = []
+    disc, _ = discover([
+        ("projects?membership", [[PROJECT]]),
+        ("/diff", [[{"new_path": "cache.py", "diff": "+x\n"}]]),
+        ("/repository/commits?", [[COMMIT]]),
+    ], called)  # fmt: skip
+    assert called == [1], called
+    assert not any("GitHub discovery skipped" in n for n in disc.get("notes", [])), disc
+
+
 failed = []
 for n, case in sorted(
     (k, v) for k, v in dict(globals()).items() if k.startswith("case_")
@@ -176,7 +214,7 @@ for n, case in sorted(
     try:
         case()
         print(f"{n}: PASS")
-    except Exception as e:  # noqa: BLE001 — report every case, then fail the gate
+    except (Exception, SystemExit) as e:  # noqa: BLE001 — argparse exits; report every case
         failed.append(n)
         print(f"{n}: FAIL {type(e).__name__}: {str(e)[:160]}")
 if failed:

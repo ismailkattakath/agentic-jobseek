@@ -310,6 +310,12 @@ def main(argv=None):
         help="reuse OUT/{prs,issues,commits}.json",
     )
     ap.add_argument(
+        "--gitlab-only",
+        action="store_true",
+        help="no GitHub discovery (a GitLab backfill over a window GitHub already covered); "
+        "the run file's notes say so",
+    )
+    ap.add_argument(
         "--offline",
         action="store_true",
         help="no gh file lists, no match, no neighbours",
@@ -332,6 +338,13 @@ def main(argv=None):
     # 1. Discover
     if a.skip_discovery:
         disc = json.load(open(os.path.join(S, "discovery.json")))
+    elif a.gitlab_only:
+        # Intake dedups by exact text only, so re-drafting GitHub items a run already proposed
+        # would add near-duplicate pending documents: a GitLab backfill skips GitHub entirely.
+        for k in ("prs", "issues", "commits"):
+            json.dump([], open(os.path.join(S, f"{k}.json"), "w"))
+        disc = {"github_prs": 0, "github_issues": 0, "github_commits_raw": 0, "errors": [],
+                "notes": ["GitHub discovery skipped: --gitlab-only (GitLab backfill)"]}  # fmt: skip
     else:
         author = os.environ.get("JOBSEEK_GITHUB_AUTHOR") or sys.exit(
             "set JOBSEEK_GITHUB_AUTHOR"
