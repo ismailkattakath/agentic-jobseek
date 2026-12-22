@@ -125,6 +125,8 @@ errf="$scratch/claude.stderr"
 # 2026-12-22 run died that way, with no RESULT line. Raise that ceiling, but keep it finite so a
 # hung workflow still fails loudly (ADR-0009): 8 h, above the longest past run (~6 h, 2026-12-07).
 # 0 would wait forever. Override with JOBSEEK_BG_WAIT_MS.
+# Source: https://code.claude.com/docs/en/headless § "Background tasks at exit" (default 10 min,
+# 0 = no cap) and https://code.claude.com/docs/en/env-vars (milliseconds; needs v2.1.182+).
 export CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS="${JOBSEEK_BG_WAIT_MS:-28800000}"
 out="$(claude -p "$prompt" --permission-mode bypassPermissions </dev/null 2>"$errf")"
 rc=$?
