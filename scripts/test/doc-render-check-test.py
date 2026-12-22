@@ -52,6 +52,67 @@ CASES = [
 ]
 
 
+# A stand-in for house-style's doc_md.py with the same CLI contract: `doc_md.py SRC` prints the
+# prepared text (here: "## lower" -> "## Lower"), `--check SRC` exits 1 with "- reason" lines.
+# The flake pins house-style 2.1.0, which predates --check, so the test never needs the real one.
+STUB = r"""
+import re, sys
+a = sys.argv[1:]
+if a[0] == "--check":
+    t = open(a[1]).read()
+    r = []
+    if not t.startswith("# "): r.append("line 1: the first line must be the '# Title' line")
+    if re.search(r"^## [a-z]", t, re.M): r.append("line 3: not prepared")
+    if re.search(r"^```$", t, re.M): r.append("MD040 bare fence")
+    sys.stderr.write("".join(f"- {x}\n" for x in r)); sys.exit(1 if r else 0)
+t = open(a[0]).read()
+if not t.startswith("# "): sys.exit(f"{a[0]}: the first line must be the '# Title' line")
+sys.stdout.write(re.sub(r"^## ([a-z])", lambda m: "## " + m[1].upper(), t, flags=re.M))
+"""
+
+
+def prepare_cases(tmp):
+    """--prepare: writes <src>.doc.md, passes a preparable file, fails an untitled one, a bare
+    fence and a <placeholder>, and fails closed when doc_md.py cannot be found."""
+    fails = []
+    stub = os.path.join(tmp, "doc_md.py")
+    open(stub, "w").write(STUB)
+    cases = [
+        ("prepare: title-cased", "# Apply List\n\n## now\n\nText.\n", 0, "## Now"),
+        ("prepare: no # Title", "Jane Doe | Toronto\n\nDear team,\n", 1, None),
+        ("prepare: bare fence", "# T\n\n```\nx\n```\n", 1, None),
+        ("prepare: placeholder", "# T\n\nTailor <company>.\n", 1, None),
+    ]
+    env = dict(os.environ, HOUSE_STYLE_DOC_MD=stub)
+    for i, (name, md, want, expect) in enumerate(cases):
+        src = os.path.join(tmp, f"p{i}.md")
+        open(src, "w").write(md)
+        r = subprocess.run(
+            [sys.executable, "-I", DRC, "--prepare", src],
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        out = os.path.join(tmp, f"p{i}.doc.md")
+        ok = r.returncode == want and (expect is None or expect in open(out).read())
+        print(f"  {'ok  ' if ok else 'FAIL'}  {name}: exit {r.returncode}")
+        if not ok:
+            print(r.stdout)
+            fails.append(name)
+    env["HOUSE_STYLE_DOC_MD"] = os.path.join(tmp, "missing.py")
+    r = subprocess.run(
+        [sys.executable, "-I", DRC, "--prepare", os.path.join(tmp, "p0.md")],
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    ok = r.returncode == 1 and "fails closed" in r.stdout
+    print(f"  {'ok  ' if ok else 'FAIL'}  prepare: missing doc_md.py fails closed")
+    if not ok:
+        fails.append("prepare: fail closed")
+    return fails
+
+
 def main():
     fails = []
     with tempfile.TemporaryDirectory() as tmp:
@@ -108,6 +169,7 @@ def main():
         print(f"  {'ok  ' if ok else 'FAIL'}  --source: stripped token caught")
         if not ok:
             fails.append("--source")
+        fails += prepare_cases(tmp)
     print(
         "doc-render-check-test: "
         + ("PASS" if not fails else f"{len(fails)} failure(s)")

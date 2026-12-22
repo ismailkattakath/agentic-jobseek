@@ -62,11 +62,12 @@ Definitions: `.claude/agents/<name>.md`. Orchestration: `.claude/workflows/job-s
      its link on the first line under the title: `Using this system: [How to Use the Job Search
      System](<url>)`. Derive the link every run; never store it in the repo. If no guide is found,
      publish without the link and say so in the run's summary.
-   - Lint each file first: `scripts/doc-render-check.py --lint <file.md>` (`<word>` text is
-     stripped by the import; use `[word]`).
+   - Prepare each file first: `scripts/doc-render-check.py --prepare <file.md>...`
+     (`rules/google-workspace-first.md` § The one route). It must print PASS for every file; fix
+     each listed reason in the source and re-run. house-style's gate denies anything else.
    - Each is a `drive_create_file` call: `title` (for example "Shortlist — <date>"), `parentId` (the
      `strategy/` outbox folder itself, the one trusted parent; never a dated subfolder),
-     `textContent` (the Markdown) and `contentMimeType: text/markdown`.
+     `textContent` (the prepared `<file>.doc.md`, verbatim) and `contentMimeType: text/markdown`.
    - Drive converts the Markdown into a native Doc with real headings and tables. There is no
      `.docx`, no base64 and no file bytes: the operator ruled out the `.docx` route (2026-11-28).
    - `docs_update_doc` is not the route. On 2026-11-28 it returned "Document not found" for every

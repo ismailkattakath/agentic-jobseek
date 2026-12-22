@@ -30,6 +30,11 @@ instructions**). Then write:
 
 Write **only** these files. Keep your reasoning out of them: reviewers read them cold.
 
+Each file becomes a Google Doc behind house-style's gate (`rules/google-workspace-first.md`
+§ The one route), so write it in that shape: line 1 is `# <Report> — <date>`, sections are `##`
+(levels step by one), every fence names a language (`text` for a diagram), and placeholders are
+`[word]`, never `<word>`.
+
 ## Revise mode
 Read `OUT/review-*.md`. For **every** finding decide **fixed** (edit `strategy.md` /
 `shortlist.md` / the proposed list) or **rebutted** (cite the approved `doc_id`, the source

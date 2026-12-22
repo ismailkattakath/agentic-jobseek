@@ -13,12 +13,25 @@ cover letter, research notes, interview prep, the backing map, the facts sheet, 
 reports and the apply list. Each is created in **one** call to the Kattakath Workspace connector, the hub for every
 Google app:
 
-- **Lint first:** `scripts/doc-render-check.py --lint <file.md>`. The import treats `<word>` as
-  HTML and DROPS it: "Tailor <company>" became "Tailor " on 2026-11-29. Write placeholders as
-  `[company]` or in a code span. After publishing, `--source <file.md> <export>` also fails when
-  such text is missing from the Doc.
+- **Prepare first, always:** `scripts/doc-render-check.py --prepare <file.md>`, then send the
+  **`<file>.doc.md` it names, verbatim,** as `textContent`. house-style (>= 2.2.0) installs a
+  PreToolUse gate on `drive_create_file` that DENIES `text/markdown` unless its `doc_md.py --check`
+  passes. `--prepare` runs that same check, with the copy of `doc_md.py` the gate runs (resolved
+  from `installed_plugins.json` at run time). It also runs the `<word>` lint, then `doc_md.py`
+  (Title Case on headings and table headers, bold lead-in lines become headings), then `--check`.
+  What the check demands of the source:
+  - **Line 1 is `# Title`.** A cover letter's title is the candidate's name, as a letterhead:
+    `# <Name>`, then the contact line (operator's decision, 2026-12-22).
+  - Heading levels go up one at a time; one `#` only.
+  - Every fence names a language (`text` for a diagram); diagrams are ≤ 78 columns and use only
+    house-style's box glyphs.
+  - No `<word>`: the import treats it as HTML and DROPS it ("Tailor <company>" became "Tailor "
+    on 2026-11-29). Write `[company]` or a code span. After publishing,
+    `--source <file.md> <export>` also fails when such text is missing from the Doc.
+
+  A FAIL lists each reason; fix the source and re-run. Never publish around it.
 - **Tool:** `drive_create_file`.
-- **Fields:** `title`, `parentId` (the Drive folder), `textContent` (the Markdown) and
+- **Fields:** `title`, `parentId` (the Drive folder), `textContent` (the prepared `.doc.md` text) and
   `contentMimeType: "text/markdown"`.
 - **Result:** Drive converts the Markdown into a native Doc, with real headings and tables.
 - **Verify:** `drive_get_file_metadata` shows a non-zero `fileSize`, and the snippet opens with

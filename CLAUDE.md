@@ -124,6 +124,7 @@ scripts/render.sh "<folder>" "<Role Title>"                 # validate + render 
 scripts/theme-render.sh <resume.json> <out.pdf>            # theme only (add --input keywords=show)
 scripts/theme-check.py <resume.json> <pdf>                 # text-layer gate: order, completeness, splits
 scripts/final-check.py "<folder>"                           # pre-submit gate (exit 1 = fix first)
+scripts/doc-render-check.py --prepare <file.md>...          # before EVERY Doc publish: house-style doc_md + --check -> <file>.doc.md
 nix flake check                                             # formatting + toolchain + offline gate
 nix fmt                                                     # nixfmt + ruff-format + shfmt
 ```
