@@ -20,7 +20,7 @@ cause='claude.ai refused the subscription token'
 # It runs as `bash <script>`: the Linux Nix sandbox has no /usr/bin/env for its shebang (exit 126). ---
 repo="$t/repo"
 mkdir -p "$repo/scripts/lib" "$t/drive/applications" "$t/bin"
-cp "$src/scripts/weekly-strategy.sh" "$src/scripts/doc-render-check.py" "$repo/scripts/"
+cp "$src/scripts/weekly-strategy.sh" "$src/scripts/house-style-dir" "$repo/scripts/"
 cp "$src"/scripts/lib/*.sh "$repo/scripts/lib/"
 printf '#!/bin/sh\nexit 0\n' >"$repo/scripts/evidence.sh"
 printf 'JOBSEEK_DRIVE_DIR=%s\nKATTAKATH_WS_TRUSTED_PARENTS=fake-parent\n' "$t/drive" >"$repo/.envrc.local"
@@ -39,12 +39,17 @@ case "\${CLAUDE_STUB:-ok}" in
   *) printf 'SUMMARY: new=1 due=0\nRESULT: OK\n'; exit 0 ;;
 esac
 EOF
-for b in nix curl osascript markdownlint-cli2; do printf '#!/bin/sh\nexit 0\n' >"$t/bin/$b"; done
+# The Doc-gate preflight runs house-style's real doc_md.py --prepare: the caller names the copy
+# (the flake passes its pinned one) and markdownlint-cli2 must be on PATH.
+: "${HOUSE_STYLE_DIR:?set HOUSE_STYLE_DIR to a house-style skill dir (>= 2.6.0)}"
+HOUSE_STYLE_MARKDOWNLINT="$(command -v markdownlint-cli2)" || {
+  echo "claude-refusal-test: markdownlint-cli2 not on PATH" >&2
+  exit 1
+}
+export HOUSE_STYLE_DIR HOUSE_STYLE_MARKDOWNLINT
+for b in nix curl osascript; do printf '#!/bin/sh\nexit 0\n' >"$t/bin/$b"; done
 chmod +x "$t"/bin/*
 export PATH="$t/bin:$PATH"
-# The Doc-gate preflight: a stand-in house-style doc_md.py (prepare = copy, --check = pass).
-printf 'import sys\na = sys.argv[1:]\nif a[0] != "--check": sys.stdout.write(open(a[0]).read())\n' >"$t/doc_md.py"
-export HOUSE_STYLE_DOC_MD="$t/doc_md.py" HOUSE_STYLE_MARKDOWNLINT="$t/bin/markdownlint-cli2"
 
 pass=0 total=0
 check() { # check <name> <condition-exit-code>

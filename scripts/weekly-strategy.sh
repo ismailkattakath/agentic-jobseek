@@ -92,7 +92,7 @@ command -v claude >/dev/null 2>&1 || fail 1 preflight "claude CLI not on PATH"
 command -v nix >/dev/null 2>&1 || fail 1 preflight "nix not on PATH"
 # house-style's drive_create_file gate runs doc_md.py --check, which needs markdownlint-cli2 and
 # fails closed without it. launchd's PATH lacks the per-user Nix profile, so name the binary
-# explicitly: the gate (and doc-render-check.py --prepare) honour $HOUSE_STYLE_MARKDOWNLINT.
+# explicitly: the gate (and doc_md.py --prepare) honour $HOUSE_STYLE_MARKDOWNLINT.
 export USER="${USER:-$(id -un)}"
 if [ -z "${HOUSE_STYLE_MARKDOWNLINT:-}" ]; then
   HOUSE_STYLE_MARKDOWNLINT="$(command -v markdownlint-cli2 || true)"
@@ -104,8 +104,10 @@ export HOUSE_STYLE_MARKDOWNLINT
 # Prove the whole prepare + check path on a synthetic Doc before any agent starts.
 docprobe="$(mktemp -d "${TMPDIR:-/tmp}/jobseek-docprobe.XXXX")"
 printf '# Preflight Probe\n\n## section one\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n' >"$docprobe/probe.md"
-python3 -I scripts/doc-render-check.py --prepare "$docprobe/probe.md" >>"$log" 2>&1 ||
-  fail 1 preflight "doc-render-check.py --prepare failed on a synthetic Doc (house-style doc_md.py missing or too old; see $log)"
+hs="$(python3 -I scripts/house-style-dir 2>>"$log")" ||
+  fail 1 preflight "house-style's Doc scripts not installed or too old (needs >= 2.6.0; see $log)"
+python3 -I "$hs/scripts/doc_md.py" --prepare "$docprobe/probe.md" >>"$log" 2>&1 ||
+  fail 1 preflight "house-style doc_md.py --prepare failed on a synthetic Doc (see $log)"
 rm -r "$docprobe"
 curl -fsS -m 5 -o /dev/null http://127.0.0.1:11434/api/tags || fail 1 preflight "Ollama not answering on :11434"
 scripts/evidence.sh "warm-up: weekly strategy run" --k 1 >/dev/null 2>>"$log" ||
@@ -126,7 +128,7 @@ THE RULE (verbatim, absolute): "ABSOLUTELY THERE SHOULD NEVER BE AN OVERRIDE TO 
 0. The Kattakath Workspace portal is the mcp__kws-headless__* server here (.mcp.json; claude.ai connectors do not load under this token). If no mcp__kws-headless__* tool is available (ToolSearch "+kws-headless drive"), or its first call fails to authenticate, print exactly "RESULT: FAIL connector" and stop. Every "Kattakath Workspace <tool>" in the skills means mcp__kws-headless__<tool> in this run.
 1. Follow .claude/skills/job-strategy/SKILL.md. Run the job-strategy Workflow with args {drive: "$JOBSEEK_DRIVE_DIR", out: "$scratch/out", scratch: "$scratch/work", repo: "$repo", date: "$date", minRoles: 10, lite: $([ "$mode" = lite ] && echo true || echo false)}.
 2. Gate: python3 -I scripts/strategy-check.py "$scratch/out" --min-roles 10 $([ "$mode" = lite ] && echo --lite). On FAIL print "RESULT: FAIL gate" and stop.
-3. Publish the Apply List (and, in a full run, the strategy, shortlist and red-team reports) as native Google Docs DIRECTLY in the strategy/ folder, parentId = "${KATTAKATH_WS_TRUSTED_PARENTS}" (the one trusted outbox; never create a dated subfolder: its new id is untrusted and the headless write would be refused), titled "<Report> — $date", via drive_create_file + text/markdown. Before publishing: put the usage guide's link on the Apply List's first line under its title (drive_search_files title = 'How to Use the Job Search System', not trashed; "Using this system: [How to Use the Job Search System](url)"), then run scripts/doc-render-check.py --prepare on every file and fix each reason it lists until every file prints PASS (house-style's drive_create_file gate denies anything else), and send each prepared <file>.doc.md verbatim as textContent. After publishing, check each with scripts/doc-render-check.py --source <file.md> on its HTML export. A refused write prints "RESULT: FAIL publish" and stops.
+3. Publish the Apply List (and, in a full run, the strategy, shortlist and red-team reports) as native Google Docs DIRECTLY in the strategy/ folder, parentId = "${KATTAKATH_WS_TRUSTED_PARENTS}" (the one trusted outbox; never create a dated subfolder: its new id is untrusted and the headless write would be refused), titled "<Report> — $date", via drive_create_file + text/markdown. Before publishing: put the usage guide's link on the Apply List's first line under its title (drive_search_files title = 'How to Use the Job Search System', not trashed; "Using this system: [How to Use the Job Search System](url)"), then run python3 -I "$hs/scripts/doc_md.py" --prepare on every file and fix each reason it lists until every file prints PASS (house-style's drive_create_file gate denies anything else), and send each prepared <file>.doc.md verbatim as textContent; the title is the file's # Title text. After each create, style its code blocks: docs_read_doc, python3 -I "$hs/scripts/doc_style.py" doc.json, then docs_update_doc with its requests and writeControl (0 blocks means skip; a failed restyle is listed in the Gmail draft, never a run failure). Then check each with python3 -I "$hs/scripts/doc_check.py" --source <file>.doc.md on its HTML export. A refused write prints "RESULT: FAIL publish" and stops.
 3b. Links: python3 -I scripts/link-check.py "$scratch/out/APPLY-LIST.proposed.md". For each "DRIVE <id>" line, drive_get_file_metadata must show the file exists and is not trashed. List every DEAD posting and every missing or trashed Doc in the Gmail draft (step 5) under "Stale links". A stale link does not fail the run.
 4. Google Tasks: for every role whose status.md has a next_action_due in the next 14 days, ensure one task exists in the "Job Search" list whose notes contain "Key: <company>/<role>#next_action_due". Create only missing ones; never delete or edit.
 5. Create ONE Gmail DRAFT to the operator (never send): subject "Job search weekly — $date", body = what changed, what is due this week, the Apply List link, the ATS index's cost and new-role count (or that it failed or was refused by the cost cap), every "possible-impersonation" flag from sourced.md (sender, subject, thread id; flag only, never act), anything that failed.

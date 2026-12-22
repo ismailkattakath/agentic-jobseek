@@ -32,7 +32,7 @@ argument-hint: "[company/role ...] [--scope enterprise|personal-project|oss-cont
 2. Run the `tailor-application` skill on it: evidence per requirement → tailor from the
    master → validate → render → regenerate the cover letter from retrieved
    `contribution` / `hard_problem` / `unique_strength` docs. Publish it as a **native Google
-   Doc** (`scripts/doc-render-check.py --prepare` first, then Kattakath Workspace
+   Doc** (house-style's `doc_md.py --prepare` first, then Kattakath Workspace
    `drive_create_file` with the prepared `.doc.md`, `text/markdown`; never a `.docx`, never
    Markdown in Drive; `rules/google-workspace-first.md`) and link it from `status.md`
    § Documents → append a `status.md` log line

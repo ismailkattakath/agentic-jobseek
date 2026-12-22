@@ -99,9 +99,11 @@ The master is the published JSON Resume at `$JOBSEEK_MASTER_URL` (read it with `
      then the global `cover-letter-generator`, so every proof point cites real work.
      Draft it in a scratch dir. **Its first line is the candidate's name as a letterhead,
      `# <Name>`, then the contact line** (house-style's gate requires a `# Title` line). Run
-     `scripts/doc-render-check.py --prepare <file.md>` until it prints PASS. Then publish the
+     `python3 -I "$(scripts/house-style-dir)/scripts/doc_md.py" --prepare <file.md>` until it
+     prints PASS. Then publish the
      prepared `<file>.doc.md`, verbatim, as a **native Google Doc** in the role folder
-     ("Cover Letter — <Company> <Role>"). Use Kattakath Workspace `drive_create_file` with
+     (titled "Cover Letter — <Company> <Role>", not the letterhead name: operator, 2026-12-22).
+     Use Kattakath Workspace `drive_create_file` with
      `textContent` and `contentMimeType: text/markdown`. Link it from `status.md` § Documents.
      Every Doc here (Backing, research, interview prep) takes the same `--prepare` step
      (`rules/google-workspace-first.md`).

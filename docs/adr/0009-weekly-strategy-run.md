@@ -51,7 +51,7 @@ exits non-zero:
 3. **The gate runs in code:** `scripts/strategy-check.py` on the scratch output.
 4. **Publish:**
    - the Apply List Doc (`drive_create_file`, `text/markdown`), **directly in `strategy/`**
-     (titled "Apply List — <date>"), checked with `scripts/doc-render-check.py` on its HTML export.
+     (titled "Apply List — <date>"), checked with house-style's `doc_check.py` on its HTML export.
      There is no dated subfolder: a new folder's id is not trusted (§ 3.2), so a headless write
      into it would be refused;
    - Google Tasks for new due dates;

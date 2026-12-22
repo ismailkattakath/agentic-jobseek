@@ -170,6 +170,7 @@
                   verapdf
                   nodejs
                   runitor
+                  markdownlint-cli2 # house-style's doc_md.py --check fails closed without it
                 ];
               }
               ''
@@ -240,10 +241,9 @@
                 # The ats-safe-pdf gate (scripts/pdf-gate.py): pass, mutants fail, fail closed.
                 export ATS_SAFE_PDF=${atsSafePdf}
                 python3 scripts/test/pdf-gate-test.py
-                # Native-Doc render check (scripts/doc-render-check.py): synthetic exports only.
-                python3 scripts/test/doc-render-check-test.py
-                # Create -> verify -> relink -> retire (scripts/doc-replace.py): synthetic folders.
-                python3 scripts/test/doc-replace-test.py
+                # The Doc route on house-style's own scripts (scripts/house-style-dir resolves them;
+                # the render check and create -> verify -> relink -> retire live and are tested upstream).
+                HOUSE_STYLE_DIR=${houseStyle} python3 scripts/test/doc-route-test.py
                 # Employer and metric rows are reviewed one at a time (evidence-review.py high_impact).
                 python3 scripts/test/evidence-review-impact-test.py
                 # "I applied" recording and the Apply List link check: synthetic folders, local HTTP only.
@@ -261,7 +261,7 @@
                 bash scripts/test/weekly-notify-test.sh
                 # claude.ai's 403 (subscription access disabled) fails loudly: non-zero, a named
                 # cause, and runitor's /fail body carries it (loopback stub, no network).
-                bash scripts/test/claude-refusal-test.sh
+                HOUSE_STYLE_DIR=${houseStyle} bash scripts/test/claude-refusal-test.sh
                 touch "$out"
               '';
         };
