@@ -120,6 +120,12 @@ EOF
 )"
 errf="$scratch/claude.stderr"
 # </dev/null: with no stdin redirect, -p waits 3 s for piped input ("no stdin data received").
+# The job-strategy Workflow runs as a background task, and -p kills background tasks 10 min after
+# its last turn ("Background tasks still running 10m after the last turn ... stopping them"): the
+# 2026-12-22 run died that way, with no RESULT line. Raise that ceiling, but keep it finite so a
+# hung workflow still fails loudly (ADR-0009): 8 h, above the longest past run (~6 h, 2026-12-07).
+# 0 would wait forever. Override with JOBSEEK_BG_WAIT_MS.
+export CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS="${JOBSEEK_BG_WAIT_MS:-28800000}"
 out="$(claude -p "$prompt" --permission-mode bypassPermissions </dev/null 2>"$errf")"
 rc=$?
 err="$(cat "$errf" 2>/dev/null)"
