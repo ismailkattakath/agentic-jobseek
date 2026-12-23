@@ -19,13 +19,17 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-SCRIPT = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "scripts" / "career-sites-pull.py"
+SCRIPT = (
+    Path(sys.argv[1])
+    if len(sys.argv) > 1
+    else ROOT / "scripts" / "career-sites-pull.py"
+)
 spec = importlib.util.spec_from_file_location("career_sites_pull", SCRIPT)
 assert spec and spec.loader
 csp = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(csp)
 
-STUB = r'''
+STUB = r"""
 import json, os, sys
 from pathlib import Path
 args = sys.argv[1:]
@@ -61,7 +65,7 @@ if args[0] == "refresh":
                       "rejected": 0, "raw": str(raw), "records": str(rec)}, sort_keys=True))
     sys.exit(0)
 sys.exit(2)
-'''
+"""
 
 SEARCH = {
     "titles": ["Widget Engineer"],
@@ -73,11 +77,26 @@ SEARCH = {
 }
 
 
-def job(i, company="Acme Corp", slug: str | None = "acme-corp", title="Widget Engineer"):
-    return {"id": f"j{i}", "title": title, "company": company, "company_slug": slug, "url": f"https://x/{i}",
-            "locations": ["Springfield"], "employment_type": ["FULL_TIME"], "experience": "5-10",
-            "arrangement": None, "salary_min": None, "salary_max": None, "salary_currency": None,
-            "posted": None, "indexed": None, "source": "workday"}
+def job(
+    i, company="Acme Corp", slug: str | None = "acme-corp", title="Widget Engineer"
+):
+    return {
+        "id": f"j{i}",
+        "title": title,
+        "company": company,
+        "company_slug": slug,
+        "url": f"https://x/{i}",
+        "locations": ["Springfield"],
+        "employment_type": ["FULL_TIME"],
+        "experience": "5-10",
+        "arrangement": None,
+        "salary_min": None,
+        "salary_max": None,
+        "salary_currency": None,
+        "posted": None,
+        "indexed": None,
+        "source": "workday",
+    }
 
 
 def at(s):
@@ -120,7 +139,10 @@ class Env:
         os.environ.update(extra_env or {})
         err = io.StringIO()
         try:
-            with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            with (
+                contextlib.redirect_stderr(err),
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
                 rc = csp.main(
                     list(argv),
                     now=now,
@@ -142,7 +164,12 @@ class Env:
 
 
 def verbs(calls):
-    return [" ".join(a for a in c["argv"] if not a.startswith(("--in", "{")) and "=" not in a) for c in calls]
+    return [
+        " ".join(
+            a for a in c["argv"] if not a.startswith(("--in", "{")) and "=" not in a
+        )
+        for c in calls
+    ]
 
 
 checks = {}
@@ -154,139 +181,325 @@ e = Env()
 e.set(refresh=[])
 rc = e.run(at("2027-01-06T23:59:00"))
 v = verbs(e.calls())
-checks["2027-01-06T23:59Z rehearses, exit 0"] = rc == 0 and v == ["plan career-sites --json", "profile check career-sites"]
-checks["rehearse: profile check carries the token, plan does not"] = [c["token"] for c in e.calls()] == [False, True]
-checks["rehearse writes no weekly file"] = [p.name for p in e.out.iterdir()] == ["search.json"]
+checks["2027-01-06T23:59Z rehearses, exit 0"] = rc == 0 and v == [
+    "plan career-sites --json",
+    "profile check career-sites",
+]
+checks["rehearse: profile check carries the token, plan does not"] = [
+    c["token"] for c in e.calls()
+] == [False, True]
+checks["rehearse writes no weekly file"] = [p.name for p in e.out.iterdir()] == [
+    "search.json"
+]
 plan_in = [a for a in e.calls()[0]["argv"] if a.startswith("titles=")]
-checks["rehearse plans the real knobs (JSON-encoded)"] = plan_in == ['titles=["Widget Engineer"]']
+checks["rehearse plans the real knobs (JSON-encoded)"] = plan_in == [
+    'titles=["Widget Engineer"]'
+]
 
 # 2. no flag or environment variable lifts the date
 e = Env()
-e.set(refresh=[{"rc": 0, "run_id": "r1", "fetched": 1, "finishedAt": "2026-12-30T07:00:00Z", "records": [job(1)]}])
-rc = e.run(at("2026-12-30T07:00:00"), extra_env={"NOT_BEFORE": "2020-01-01", "JOBSEEK_NOT_BEFORE": "2020-01-01",
-                                               "JOBSEEK_FORCE": "1", "CAREER_SITES_FORCE": "1"})
-checks["env vars do not lift the date"] = rc == 0 and all("refresh" not in x for x in verbs(e.calls()))
+e.set(
+    refresh=[
+        {
+            "rc": 0,
+            "run_id": "r1",
+            "fetched": 1,
+            "finishedAt": "2026-12-30T07:00:00Z",
+            "records": [job(1)],
+        }
+    ]
+)
+rc = e.run(
+    at("2026-12-30T07:00:00"),
+    extra_env={
+        "NOT_BEFORE": "2020-01-01",
+        "JOBSEEK_NOT_BEFORE": "2020-01-01",
+        "JOBSEEK_FORCE": "1",
+        "CAREER_SITES_FORCE": "1",
+    },
+)
+checks["env vars do not lift the date"] = rc == 0 and all(
+    "refresh" not in x for x in verbs(e.calls())
+)
 rc_force = e.run(at("2026-12-30T07:00:00"), argv=["--force"])
 rc_nb = e.run(at("2026-12-30T07:00:00"), argv=["--not-before", "2020-01-01"])
-checks["no flag lifts the date (unknown flags exit 2)"] = rc_force == 2 and rc_nb == 2 and all(
-    "refresh" not in x for x in verbs(e.calls()))
+checks["no flag lifts the date (unknown flags exit 2)"] = (
+    rc_force == 2 and rc_nb == 2 and all("refresh" not in x for x in verbs(e.calls()))
+)
 src = SCRIPT.read_text()
 checks["NOT_BEFORE is read from no env var"] = "environ" not in "".join(
-    ln for ln in src.splitlines() if "NOT_BEFORE" in ln)
+    ln for ln in src.splitlines() if "NOT_BEFORE" in ln
+)
 
 # 3. the start date pulls with --fresh and saves the weekly file
 e = Env()
-e.set(refresh=[{"rc": 0, "run_id": "r1", "fetched": 3, "finishedAt": "2027-01-07T00:05:00Z",
-                "records": [job(1), job(2, "Globex", "globex"), job(3, "Initech", "initech")]}])
+e.set(
+    refresh=[
+        {
+            "rc": 0,
+            "run_id": "r1",
+            "fetched": 3,
+            "finishedAt": "2027-01-07T00:05:00Z",
+            "records": [
+                job(1),
+                job(2, "Globex", "globex"),
+                job(3, "Initech", "initech"),
+            ],
+        }
+    ]
+)
 rc = e.run(at("2027-01-07T00:00:00"))
 w = e.weekly("2027-01-07")
-checks["2027-01-07T00:00Z pulls with --fresh, exit 0"] = rc == 0 and verbs(e.calls()) == ["refresh career-sites --fresh --json"]
+checks["2027-01-07T00:00Z pulls with --fresh, exit 0"] = rc == 0 and verbs(
+    e.calls()
+) == ["refresh career-sites --fresh --json"]
 checks["pull carries the token"] = e.calls()[0]["token"] is True
-checks["weekly file has the contract keys"] = w is not None and {"date", "run_id", "charged_usd", "raw_rows", "truncated",
-                                                                "repeats_dropped", "jobs"} <= set(w)
-checks["weekly file counts"] = w and (w["raw_rows"], len(w["jobs"]), w["repeats_dropped"], w["truncated"]) == (3, 3, 0, False)
+checks["weekly file has the contract keys"] = w is not None and {
+    "date",
+    "run_id",
+    "charged_usd",
+    "raw_rows",
+    "truncated",
+    "repeats_dropped",
+    "jobs",
+} <= set(w)
+checks["weekly file counts"] = w and (
+    w["raw_rows"],
+    len(w["jobs"]),
+    w["repeats_dropped"],
+    w["truncated"],
+) == (3, 3, 0, False)
 checks["no temp file left"] = not [p for p in e.out.iterdir() if p.name.startswith(".")]
 
 # 4. a rerun later the same ISO week is a no-op (exit 0, no CLI call)
 n = len(e.calls())
 rc = e.run(at("2027-01-10T23:00:00"))  # Sunday, same ISO week
-checks["rerun same ISO week (Sunday): exit 0, no call"] = rc == 0 and len(e.calls()) == n
+checks["rerun same ISO week (Sunday): exit 0, no call"] = (
+    rc == 0 and len(e.calls()) == n
+)
 # the next ISO week is a new pull, and drops last week's jobs
-e.set(refresh=[{"rc": 0, "run_id": "r2", "fetched": 2, "finishedAt": "2027-01-14T07:01:00Z",
-                "records": [job(1), job(9, "Hooli", "hooli")]}])
+e.set(
+    refresh=[
+        {
+            "rc": 0,
+            "run_id": "r2",
+            "fetched": 2,
+            "finishedAt": "2027-01-14T07:01:00Z",
+            "records": [job(1), job(9, "Hooli", "hooli")],
+        }
+    ]
+)
 rc = e.run(at("2027-01-14T07:00:00"))
 w2 = e.weekly("2027-01-14")
-checks["next week pulls and drops a repeat of an earlier weekly file"] = rc == 0 and w2 and (
-    [j["id"] for j in w2["jobs"]], w2["repeats_dropped"]) == (["j9"], 1)
+checks["next week pulls and drops a repeat of an earlier weekly file"] = (
+    rc == 0
+    and w2
+    and ([j["id"] for j in w2["jobs"]], w2["repeats_dropped"]) == (["j9"], 1)
+)
 
 # 5. paid run succeeded, then saving failed: the rerun recovers the rows for free
 e = Env()
-e.set(refresh=[{"rc": 0, "run_id": "r1", "fetched": 1, "finishedAt": "2027-01-07T07:01:00Z", "records": [job(1)]}])
+e.set(
+    refresh=[
+        {
+            "rc": 0,
+            "run_id": "r1",
+            "fetched": 1,
+            "finishedAt": "2027-01-07T07:01:00Z",
+            "records": [job(1)],
+        }
+    ]
+)
 os.chmod(e.out, stat.S_IRUSR | stat.S_IXUSR)
 rc = e.run(at("2027-01-07T07:00:00"))
 os.chmod(e.out, stat.S_IRWXU)
-checks["save failure: exit 2 with one FAIL [save] line"] = rc == 2 and e.stderr.count("FAIL [save]") == 1
-e.set(refresh=[{"rc": 3}, {"rc": 0, "run_id": "r1", "reused": True, "fetched": 1,
-                           "finishedAt": "2027-01-07T07:01:00Z", "records": [job(1)]}])
+checks["save failure: exit 2 with one FAIL [save] line"] = (
+    rc == 2 and e.stderr.count("FAIL [save]") == 1
+)
+e.set(
+    refresh=[
+        {"rc": 3},
+        {
+            "rc": 0,
+            "run_id": "r1",
+            "reused": True,
+            "fetched": 1,
+            "finishedAt": "2027-01-07T07:01:00Z",
+            "records": [job(1)],
+        },
+    ]
+)
 rc = e.run(at("2027-01-07T09:00:00"))
 w = e.weekly("2027-01-07")
-checks["recovery: --fresh refused, reuse accepted, saved, exit 0"] = rc == 0 and verbs(e.calls())[-2:] == [
-    "refresh career-sites --fresh --json", "refresh career-sites --json"] and w and w["reused"] and len(w["jobs"]) == 1
+checks["recovery: --fresh refused, reuse accepted, saved, exit 0"] = (
+    rc == 0
+    and verbs(e.calls())[-2:]
+    == ["refresh career-sites --fresh --json", "refresh career-sites --json"]
+    and w
+    and w["reused"]
+    and len(w["jobs"]) == 1
+)
 
 # 6. search edited mid-week after a paid run: refused, no second charge
 e = Env()
 e.set(refresh=[{"rc": 3}, {"rc": 3}])
 rc = e.run(at("2027-01-08T07:00:00"))
-checks["edited search mid-week: exit 3, no file"] = rc == 3 and e.weekly("2027-01-08") is None and "FAIL [pull]" in e.stderr
+checks["edited search mid-week: exit 3, no file"] = (
+    rc == 3 and e.weekly("2027-01-08") is None and "FAIL [pull]" in e.stderr
+)
 
 # 7. a reuse from an earlier week is never accepted
 e = Env()
-e.set(refresh=[{"rc": 3}, {"rc": 0, "run_id": "r0", "reused": True, "fetched": 1,
-                           "finishedAt": "2027-01-03T23:59:00Z", "records": [job(1)]}])
+e.set(
+    refresh=[
+        {"rc": 3},
+        {
+            "rc": 0,
+            "run_id": "r0",
+            "reused": True,
+            "fetched": 1,
+            "finishedAt": "2027-01-03T23:59:00Z",
+            "records": [job(1)],
+        },
+    ]
+)
 rc = e.run(at("2027-01-07T07:00:00"))  # 01-03 is a Sunday: the ISO week before
-checks["reuse from last ISO week: exit 3, no file"] = rc == 3 and e.weekly("2027-01-07") is None
+checks["reuse from last ISO week: exit 3, no file"] = (
+    rc == 3 and e.weekly("2027-01-07") is None
+)
 e = Env()
-e.set(refresh=[{"rc": 3}, {"rc": 0, "run_id": "r5", "reused": False, "fetched": 1,
-                           "finishedAt": "2027-01-07T07:01:00Z", "records": [job(1)]}])
+e.set(
+    refresh=[
+        {"rc": 3},
+        {
+            "rc": 0,
+            "run_id": "r5",
+            "reused": False,
+            "fetched": 1,
+            "finishedAt": "2027-01-07T07:01:00Z",
+            "records": [job(1)],
+        },
+    ]
+)
 checks["recovery that is not a reuse: exit 3"] = e.run(at("2027-01-07T07:00:00")) == 3
 
 # 8. zero matching rows: a valid empty weekly file, exit 0
 e = Env()
-e.set(refresh=[{"rc": 0, "run_id": "r1", "fetched": 0, "finishedAt": "2027-01-07T07:01:00Z", "records": []}])
+e.set(
+    refresh=[
+        {
+            "rc": 0,
+            "run_id": "r1",
+            "fetched": 0,
+            "finishedAt": "2027-01-07T07:01:00Z",
+            "records": [],
+        }
+    ]
+)
 rc = e.run(at("2027-01-07T07:00:00"))
 w = e.weekly("2027-01-07")
-checks["zero rows: empty weekly file, exit 0"] = rc == 0 and w and w["jobs"] == [] and w["raw_rows"] == 0 and not w["truncated"]
+checks["zero rows: empty weekly file, exit 0"] = (
+    rc == 0 and w and w["jobs"] == [] and w["raw_rows"] == 0 and not w["truncated"]
+)
 
 # 9. Drive not mounted: non-zero before any call
 e = Env()
 e.env["JOBSEEK_DRIVE_DIR"] = str(e.t / "not-mounted")
 rc = e.run(at("2027-01-07T07:00:00"))
-checks["Drive not mounted: exit 1, no CLI call"] = rc == 1 and e.calls() == [] and "FAIL [drive]" in e.stderr
+checks["Drive not mounted: exit 1, no CLI call"] = (
+    rc == 1 and e.calls() == [] and "FAIL [drive]" in e.stderr
+)
 e = Env()
 del e.env["JOBSEEK_DRIVE_DIR"]
-checks["JOBSEEK_DRIVE_DIR unset: exit 1, no call"] = e.run(at("2027-01-07T07:00:00")) == 1 and e.calls() == []
+checks["JOBSEEK_DRIVE_DIR unset: exit 1, no call"] = (
+    e.run(at("2027-01-07T07:00:00")) == 1 and e.calls() == []
+)
 e = Env(search=None)
-checks["search.json missing: exit 1, no call"] = e.run(at("2027-01-07T07:00:00")) == 1 and e.calls() == []
+checks["search.json missing: exit 1, no call"] = (
+    e.run(at("2027-01-07T07:00:00")) == 1 and e.calls() == []
+)
 e = Env(search={**SEARCH, "salary": 1})
-checks["search.json unknown key: exit 1"] = e.run(at("2027-01-07T07:00:00")) == 1 and e.calls() == []
+checks["search.json unknown key: exit 1"] = (
+    e.run(at("2027-01-07T07:00:00")) == 1 and e.calls() == []
+)
 
 # 10. repeats: slug missing falls back to the normalised company; same id dropped
 e = Env()
-recs = [job(1, "Acme Corp", None), job(2, "ACME Corp, Inc.", None, "Widget  engineer"),
-        job(3, "Globex", "globex"), job(3, "Other", "other", "Different"), job(4, "Globex Canada", "globex")]
-e.set(refresh=[{"rc": 0, "run_id": "r1", "fetched": 20, "finishedAt": "2027-01-07T07:01:00Z", "records": recs}])
+recs = [
+    job(1, "Acme Corp", None),
+    job(2, "ACME Corp, Inc.", None, "Widget  engineer"),
+    job(3, "Globex", "globex"),
+    job(3, "Other", "other", "Different"),
+    job(4, "Globex Canada", "globex"),
+]
+e.set(
+    refresh=[
+        {
+            "rc": 0,
+            "run_id": "r1",
+            "fetched": 20,
+            "finishedAt": "2027-01-07T07:01:00Z",
+            "records": recs,
+        }
+    ]
+)
 rc = e.run(at("2027-01-07T07:00:00"))
 w = e.weekly("2027-01-07")
-checks["no slug: normalised company + title catches the repeat"] = w and "j2" not in [j["id"] for j in w["jobs"]]
-checks["same id dropped; same slug+title on two ATSes dropped"] = w and [j["id"] for j in w["jobs"]] == ["j1", "j3"] \
-    and w["repeats_dropped"] == 3
+checks["no slug: normalised company + title catches the repeat"] = w and "j2" not in [
+    j["id"] for j in w["jobs"]
+]
+checks["same id dropped; same slug+title on two ATSes dropped"] = (
+    w and [j["id"] for j in w["jobs"]] == ["j1", "j3"] and w["repeats_dropped"] == 3
+)
 checks["exactly 20 raw rows sets truncated"] = w and w["truncated"] is True
 
 # 11. an unsettled charge is null with charge_unsettled, never a figure
 e = Env()
-e.set(refresh=[{"rc": 0, "run_id": "r1", "fetched": 1, "finishedAt": "2027-01-07T07:01:00Z", "records": [job(1)],
-                "charged_usd": None, "unsettled": True}])
+e.set(
+    refresh=[
+        {
+            "rc": 0,
+            "run_id": "r1",
+            "fetched": 1,
+            "finishedAt": "2027-01-07T07:01:00Z",
+            "records": [job(1)],
+            "charged_usd": None,
+            "unsettled": True,
+        }
+    ]
+)
 e.run(at("2027-01-07T07:00:00"))
 w = e.weekly("2027-01-07")
-checks["unsettled charge: null + charge_unsettled"] = w and w["charged_usd"] is None and w["charge_unsettled"] is True
+checks["unsettled charge: null + charge_unsettled"] = (
+    w and w["charged_usd"] is None and w["charge_unsettled"] is True
+)
 
 # 12. exit-code mapping: 3 is a cap; every other failure is 2; drift fails a rehearsal
 for code in (1, 2, 4, 5, 6, 7):
     e = Env()
     e.set(refresh=[{"rc": code}])
-    checks[f"refresh --fresh exit {code} -> 2, no retry"] = e.run(at("2027-01-07T07:00:00")) == 2 and len(e.calls()) == 1
+    checks[f"refresh --fresh exit {code} -> 2, no retry"] = (
+        e.run(at("2027-01-07T07:00:00")) == 2 and len(e.calls()) == 1
+    )
 e = Env()
 e.set(check_rc=5)
-checks["rehearse: profile check drift (5) -> 2"] = e.run(at("2027-01-01T07:00:00")) == 2 and "FAIL [rehearse]" in e.stderr
+checks["rehearse: profile check drift (5) -> 2"] = (
+    e.run(at("2027-01-01T07:00:00")) == 2 and "FAIL [rehearse]" in e.stderr
+)
 e = Env()
 e.set(plan_rc=3)
-checks["rehearse: plan over cap (3) -> 3, no profile check"] = e.run(at("2027-01-01T07:00:00")) == 3 and len(e.calls()) == 1
+checks["rehearse: plan over cap (3) -> 3, no profile check"] = (
+    e.run(at("2027-01-01T07:00:00")) == 3 and len(e.calls()) == 1
+)
 e = Env()
 e.set(refresh=[])
-checks["--rehearse after the date only rehearses"] = e.run(at("2027-02-04T07:00:00"), argv=["--rehearse"]) == 0 and all(
-    "refresh" not in x for x in verbs(e.calls()))
+checks["--rehearse after the date only rehearses"] = e.run(
+    at("2027-02-04T07:00:00"), argv=["--rehearse"]
+) == 0 and all("refresh" not in x for x in verbs(e.calls()))
 
 for k, ok in checks.items():
     print(f"{'ok  ' if ok else 'FAIL'} {k}")
-print(f"career-sites-pull-test: {sum(bool(x) for x in checks.values())}/{len(checks)} passed")
+print(
+    f"career-sites-pull-test: {sum(bool(x) for x in checks.values())}/{len(checks)} passed"
+)
 sys.exit(0 if all(checks.values()) else 1)

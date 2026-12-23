@@ -35,11 +35,30 @@ TOKEN_ITEM = "apify:api.apify.com:token"
 REPO = Path(__file__).resolve().parent.parent
 # search.json key -> knob (harness.toml [input] knobs). JSON-encoded on the command line: nix-apify
 # parses a non-string knob as JSON against the locked input schema.
-KNOBS = ("titles", "titles_exclude", "locations", "employment_types", "experience", "limit")
+KNOBS = (
+    "titles",
+    "titles_exclude",
+    "locations",
+    "employment_types",
+    "experience",
+    "limit",
+)
 REQUIRED = ("titles", "locations")
 DEFAULT_LIMIT = 20
 WEEKLY_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.json$")
-LEGAL = {"inc", "ltd", "llc", "llp", "corp", "corporation", "limited", "co", "plc", "ulc", "lp"}
+LEGAL = {
+    "inc",
+    "ltd",
+    "llc",
+    "llp",
+    "corp",
+    "corporation",
+    "limited",
+    "co",
+    "plc",
+    "ulc",
+    "lp",
+}
 
 OK, PREFLIGHT, PULL, CAP = 0, 1, 2, 3
 
@@ -100,12 +119,16 @@ def load_search(path: Path) -> dict:
     except FileNotFoundError:
         raise Fail(PREFLIGHT, "search", f"{path.name} is missing") from None
     except (OSError, ValueError) as e:
-        raise Fail(PREFLIGHT, "search", f"{path.name} is unreadable: {type(e).__name__}") from None
+        raise Fail(
+            PREFLIGHT, "search", f"{path.name} is unreadable: {type(e).__name__}"
+        ) from None
     if not isinstance(search, dict):
         raise Fail(PREFLIGHT, "search", f"{path.name} is not an object")
     unknown = sorted(set(search) - set(KNOBS))
     if unknown:
-        raise Fail(PREFLIGHT, "search", f"{path.name}: unknown keys {', '.join(unknown)}")
+        raise Fail(
+            PREFLIGHT, "search", f"{path.name}: unknown keys {', '.join(unknown)}"
+        )
     missing = [k for k in REQUIRED if not search.get(k)]
     if missing:
         raise Fail(PREFLIGHT, "search", f"{path.name}: empty {', '.join(missing)}")
@@ -123,7 +146,9 @@ def knob_args(search: dict) -> list[str]:
 
 def earlier_weekly(out_dir: Path, today: date) -> list[Path]:
     return sorted(
-        p for p in out_dir.iterdir() if (m := WEEKLY_RE.match(p.name)) and m.group(1) < today.isoformat()
+        p
+        for p in out_dir.iterdir()
+        if (m := WEEKLY_RE.match(p.name)) and m.group(1) < today.isoformat()
     )
 
 
@@ -142,7 +167,9 @@ def seen_before(files: list[Path]) -> tuple[set[str], set[tuple[str, str]]]:
         try:
             jobs = json.loads(p.read_text(encoding="utf-8")).get("jobs", [])
         except (OSError, ValueError, AttributeError):
-            raise Fail(PULL, "dedupe", f"earlier weekly file {p.name} is unreadable") from None
+            raise Fail(
+                PULL, "dedupe", f"earlier weekly file {p.name} is unreadable"
+            ) from None
         for j in jobs:
             if j.get("id"):
                 ids.add(str(j["id"]))
@@ -150,7 +177,9 @@ def seen_before(files: list[Path]) -> tuple[set[str], set[tuple[str, str]]]:
     return ids, keys
 
 
-def dedupe(jobs: list[dict], ids: set[str], keys: set[tuple[str, str]]) -> tuple[list[dict], int]:
+def dedupe(
+    jobs: list[dict], ids: set[str], keys: set[tuple[str, str]]
+) -> tuple[list[dict], int]:
     kept: list[dict] = []
     dropped = 0
     for j in jobs:
@@ -193,9 +222,13 @@ class Cli:
     def __call__(self, args: list[str], *, token: bool) -> tuple[int, str]:
         argv = (self.token_prefix if token else []) + self.prefix + args
         try:
-            p = subprocess.run(argv, cwd=self.cwd, capture_output=True, text=True, check=False)
+            p = subprocess.run(
+                argv, cwd=self.cwd, capture_output=True, text=True, check=False
+            )
         except OSError as e:
-            raise Fail(PREFLIGHT, "cli", f"{argv[0]} cannot start: {type(e).__name__}") from None
+            raise Fail(
+                PREFLIGHT, "cli", f"{argv[0]} cannot start: {type(e).__name__}"
+            ) from None
         if p.returncode != 0 and p.stderr:
             # nix-apify's own message: counts, dollars and paths, never rows or a token
             sys.stderr.write(p.stderr if p.stderr.endswith("\n") else p.stderr + "\n")
@@ -203,7 +236,11 @@ class Cli:
 
 
 def cli_fail(stage: str, rc: int, what: str) -> Fail:
-    return Fail(CAP if rc == 3 else PULL, stage, f"{what} exited {rc}" + (" (cap refusal)" if rc == 3 else ""))
+    return Fail(
+        CAP if rc == 3 else PULL,
+        stage,
+        f"{what} exited {rc}" + (" (cap refusal)" if rc == 3 else ""),
+    )
 
 
 def parse_json(stdout: str, stage: str) -> dict:
@@ -221,8 +258,10 @@ def rehearse(cli: Cli, search: dict) -> int:
     rc, _ = cli(["profile", "check", SLUG], token=True)
     if rc != 0:
         raise cli_fail("rehearse", rc, "profile check")
-    print(f"rehearsed: plan {plan.get('plan_hash')} limit {plan.get('limit')} "
-          f"projected ${plan.get('projected_usd')} cap ${plan.get('cap_usd')}; profile check ok; nothing paid")
+    print(
+        f"rehearsed: plan {plan.get('plan_hash')} limit {plan.get('limit')} "
+        f"projected ${plan.get('projected_usd')} cap ${plan.get('cap_usd')}; profile check ok; nothing paid"
+    )
     return OK
 
 
@@ -232,7 +271,11 @@ def finished_in_week(summary: dict, today: date) -> bool:
     ctx = Path(summary.get("raw", "")).with_suffix(".run.json")
     try:
         fin = json.loads(ctx.read_text(encoding="utf-8")).get("finished_at")
-        when = datetime.fromisoformat(str(fin).replace("Z", "+00:00")).astimezone(UTC).date()
+        when = (
+            datetime.fromisoformat(str(fin).replace("Z", "+00:00"))
+            .astimezone(UTC)
+            .date()
+        )
     except (OSError, ValueError, AttributeError, TypeError):
         return False
     return week_of(when) == week_of(today)
@@ -248,7 +291,11 @@ def pull(cli: Cli, search: dict, out_dir: Path, today: date) -> int:
             raise cli_fail("pull", rc, "refresh (recovery)")
         summary = parse_json(out, "pull")
         if not (summary.get("reused") and finished_in_week(summary, today)):
-            raise Fail(CAP, "pull", "refused by a cap, and no paid run of this search finished this ISO week")
+            raise Fail(
+                CAP,
+                "pull",
+                "refused by a cap, and no paid run of this search finished this ISO week",
+            )
     elif rc != 0:
         raise cli_fail("pull", rc, "refresh --fresh")
     else:
@@ -257,7 +304,9 @@ def pull(cli: Cli, search: dict, out_dir: Path, today: date) -> int:
     try:
         jobs = read_jsonl(Path(summary["records"]))
     except (KeyError, OSError, ValueError):
-        raise Fail(PULL, "records", "the run's records file is missing or unreadable") from None
+        raise Fail(
+            PULL, "records", "the run's records file is missing or unreadable"
+        ) from None
     raw_rows = int(summary.get("fetched", 0))
     ids, keys = seen_before(earlier_weekly(out_dir, today))
     kept, dropped = dedupe(jobs, ids, keys)
@@ -277,11 +326,15 @@ def pull(cli: Cli, search: dict, out_dir: Path, today: date) -> int:
     try:
         write_atomic(target, doc)
     except OSError as e:
-        raise Fail(PULL, "save", f"cannot write {target.name}: {type(e).__name__}") from None
+        raise Fail(
+            PULL, "save", f"cannot write {target.name}: {type(e).__name__}"
+        ) from None
     charged = "unsettled" if doc["charge_unsettled"] else f"${doc['charged_usd']}"
-    print(f"saved: {target} · {len(kept)} jobs · {dropped} repeats dropped · raw {raw_rows}"
-          f"{' (TRUNCATED)' if doc['truncated'] else ''} · charged {charged}"
-          f"{' (reused)' if doc['reused'] else ''}")
+    print(
+        f"saved: {target} · {len(kept)} jobs · {dropped} repeats dropped · raw {raw_rows}"
+        f"{' (TRUNCATED)' if doc['truncated'] else ''} · charged {charged}"
+        f"{' (reused)' if doc['reused'] else ''}"
+    )
     return OK
 
 
@@ -293,8 +346,14 @@ def run(
     token_prefix: list[str] | None = None,
     envrc: Path | None = REPO / ".envrc.local",
 ) -> int:
-    ap = argparse.ArgumentParser(description="The weekly career-site pull (docs/adr/0013).")
-    ap.add_argument("--rehearse", action="store_true", help="plan and profile check only; never pays")
+    ap = argparse.ArgumentParser(
+        description="The weekly career-site pull (docs/adr/0013)."
+    )
+    ap.add_argument(
+        "--rehearse",
+        action="store_true",
+        help="plan and profile check only; never pays",
+    )
     args = ap.parse_args(argv)
     if envrc is not None:
         source_envrc(envrc)
@@ -304,14 +363,22 @@ def run(
         raise Fail(PREFLIGHT, "env", "JOBSEEK_DRIVE_DIR is unset")
     out_dir = Path(drive) / "discovery" / "career-sites"
     if not out_dir.is_dir():
-        raise Fail(PREFLIGHT, "drive", "discovery/career-sites is not reachable (Drive not mounted?)")
+        raise Fail(
+            PREFLIGHT,
+            "drive",
+            "discovery/career-sites is not reachable (Drive not mounted?)",
+        )
     os.environ.setdefault("JOBSEEK_APIFY_DATA", str(out_dir / "apify"))
     os.environ.setdefault("JOBSEEK_APIFY_STATE", str(out_dir / "apify-state"))
     search = load_search(out_dir / "search.json")
 
     cli = Cli(
-        cli_prefix if cli_prefix is not None else ["nix", "run", f"{REPO}#jobseek-apify", "--"],
-        token_prefix if token_prefix is not None else ["secret", "exec", f"APIFY_TOKEN={TOKEN_ITEM}", "--"],
+        cli_prefix
+        if cli_prefix is not None
+        else ["nix", "run", f"{REPO}#jobseek-apify", "--"],
+        token_prefix
+        if token_prefix is not None
+        else ["secret", "exec", f"APIFY_TOKEN={TOKEN_ITEM}", "--"],
         REPO,
     )
     moment = now().astimezone(UTC)
