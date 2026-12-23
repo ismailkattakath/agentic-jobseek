@@ -1,0 +1,629 @@
+{
+  "actor": "fantastic-jobs/career-site-job-listing-api",
+  "actor_id": "s3dtSTZSZWFtAVLn5",
+  "build_id": "CNVtkL6U1VPRWS9SA",
+  "build_number": "0.0.85",
+  "events": {
+    "apify-default-dataset-item": 0.012
+  },
+  "input_schema": {
+    "properties": {
+      "aiEmploymentTypeFilter": {
+        "items": {
+          "enum": [
+            "FULL_TIME",
+            "PART_TIME",
+            "CONTRACTOR",
+            "TEMPORARY",
+            "INTERN",
+            "VOLUNTEER",
+            "PER_DIEM",
+            "OTHER"
+          ],
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "aiExperienceLevelFilter": {
+        "items": {
+          "enum": [
+            "0-2",
+            "2-5",
+            "5-10",
+            "10+"
+          ],
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "aiHasSalary": {
+        "type": "boolean"
+      },
+      "aiLanguageFilter": {
+        "editor": "stringList",
+        "type": "array"
+      },
+      "aiTaxonomiesExclusionFilter": {
+        "items": {
+          "enum": [
+            "Technology",
+            "Healthcare",
+            "Management & Leadership",
+            "Finance & Accounting",
+            "Human Resources",
+            "Sales",
+            "Marketing",
+            "Customer Service & Support",
+            "Education",
+            "Legal",
+            "Engineering",
+            "Science & Research",
+            "Trades",
+            "Construction",
+            "Manufacturing",
+            "Logistics",
+            "Creative & Media",
+            "Hospitality",
+            "Environmental & Sustainability",
+            "Retail",
+            "Data & Analytics",
+            "Software",
+            "Energy",
+            "Agriculture",
+            "Social Services",
+            "Administrative",
+            "Government & Public Sector",
+            "Art & Design",
+            "Food & Beverage",
+            "Transportation",
+            "Consulting",
+            "Sports & Recreation",
+            "Security & Safety"
+          ],
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "aiTaxonomiesFilter": {
+        "items": {
+          "enum": [
+            "Technology",
+            "Healthcare",
+            "Management & Leadership",
+            "Finance & Accounting",
+            "Human Resources",
+            "Sales",
+            "Marketing",
+            "Customer Service & Support",
+            "Education",
+            "Legal",
+            "Engineering",
+            "Science & Research",
+            "Trades",
+            "Construction",
+            "Manufacturing",
+            "Logistics",
+            "Creative & Media",
+            "Hospitality",
+            "Environmental & Sustainability",
+            "Retail",
+            "Data & Analytics",
+            "Software",
+            "Energy",
+            "Agriculture",
+            "Social Services",
+            "Administrative",
+            "Government & Public Sector",
+            "Art & Design",
+            "Food & Beverage",
+            "Transportation",
+            "Consulting",
+            "Sports & Recreation",
+            "Security & Safety"
+          ],
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "aiTaxonomiesPrimaryFilter": {
+        "items": {
+          "enum": [
+            "Technology",
+            "Healthcare",
+            "Management & Leadership",
+            "Finance & Accounting",
+            "Human Resources",
+            "Sales",
+            "Marketing",
+            "Customer Service & Support",
+            "Education",
+            "Legal",
+            "Engineering",
+            "Science & Research",
+            "Trades",
+            "Construction",
+            "Manufacturing",
+            "Logistics",
+            "Creative & Media",
+            "Hospitality",
+            "Environmental & Sustainability",
+            "Retail",
+            "Data & Analytics",
+            "Software",
+            "Energy",
+            "Agriculture",
+            "Social Services",
+            "Administrative",
+            "Government & Public Sector",
+            "Art & Design",
+            "Food & Beverage",
+            "Transportation",
+            "Consulting",
+            "Sports & Recreation",
+            "Security & Safety"
+          ],
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "aiVisaSponsorshipFilter": {
+        "type": "boolean"
+      },
+      "aiWorkArrangementFilter": {
+        "items": {
+          "enum": [
+            "On-site",
+            "Hybrid",
+            "Remote OK",
+            "Remote Solely"
+          ],
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "ats": {
+        "items": {
+          "enum": [
+            "adp",
+            "altays",
+            "applicantpro",
+            "applicantstack",
+            "appone",
+            "ashby",
+            "avature",
+            "bamboohr",
+            "beetween",
+            "bite",
+            "breezy",
+            "brassring",
+            "careerplug",
+            "cegidtalentsoft",
+            "clearcompanyhrmdirect",
+            "comeet",
+            "csod",
+            "cvmail",
+            "dayforce",
+            "deel",
+            "digitalrecruiters",
+            "discovered",
+            "dover",
+            "dvinci",
+            "eightfold",
+            "eolia",
+            "exacthire",
+            "factorial",
+            "firststage",
+            "flatchr",
+            "florecruit",
+            "fountain",
+            "freshteam",
+            "gem",
+            "gestmax",
+            "gohire",
+            "greenhouse",
+            "gupy",
+            "harri",
+            "hibob",
+            "hirebridge",
+            "hireclick",
+            "hirehive",
+            "hireology",
+            "hiresweet",
+            "hiringroom",
+            "hiringthing",
+            "hr4",
+            "icims",
+            "isolved",
+            "jazzhr",
+            "jobaffinity",
+            "joblinkapply",
+            "jobvite",
+            "jobylon",
+            "join.com",
+            "kula",
+            "lever.co",
+            "manatal",
+            "mindsight",
+            "onlyfy",
+            "onshift",
+            "oraclecloud",
+            "pageup",
+            "paradox",
+            "paycom",
+            "paycor",
+            "paylocity",
+            "personio",
+            "phenompeople",
+            "pinpoint",
+            "polymer",
+            "pushoperations",
+            "pyjamahr",
+            "quickin",
+            "recruitee",
+            "recooty",
+            "recrutor",
+            "redroverk12",
+            "rexx",
+            "rippling",
+            "rival",
+            "smartrecruiters",
+            "softgarden",
+            "softy",
+            "solides",
+            "successfactors",
+            "taleez",
+            "talentadore",
+            "talentia",
+            "talentreef",
+            "talentview",
+            "taleo",
+            "talosatscareers",
+            "teamtailor",
+            "trakstar",
+            "trinet",
+            "ultipro",
+            "umantis",
+            "welcometothejungle",
+            "werecruit",
+            "wizehire",
+            "workable",
+            "workday",
+            "workstream",
+            "zoho"
+          ],
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "atsExclusionFilter": {
+        "items": {
+          "enum": [
+            "adp",
+            "altays",
+            "applicantpro",
+            "applicantstack",
+            "appone",
+            "ashby",
+            "avature",
+            "bamboohr",
+            "beetween",
+            "bite",
+            "breezy",
+            "brassring",
+            "careerplug",
+            "cegidtalentsoft",
+            "clearcompanyhrmdirect",
+            "comeet",
+            "csod",
+            "cvmail",
+            "dayforce",
+            "deel",
+            "digitalrecruiters",
+            "discovered",
+            "dover",
+            "dvinci",
+            "eightfold",
+            "eolia",
+            "exacthire",
+            "factorial",
+            "firststage",
+            "flatchr",
+            "florecruit",
+            "fountain",
+            "freshteam",
+            "gem",
+            "gestmax",
+            "gohire",
+            "greenhouse",
+            "gupy",
+            "harri",
+            "hibob",
+            "hirebridge",
+            "hireclick",
+            "hirehive",
+            "hireology",
+            "hiresweet",
+            "hiringroom",
+            "hiringthing",
+            "hr4",
+            "icims",
+            "isolved",
+            "jazzhr",
+            "jobaffinity",
+            "joblinkapply",
+            "jobvite",
+            "jobylon",
+            "join.com",
+            "kula",
+            "lever.co",
+            "manatal",
+            "mindsight",
+            "onlyfy",
+            "onshift",
+            "oraclecloud",
+            "pageup",
+            "paradox",
+            "paycom",
+            "paycor",
+            "paylocity",
+            "personio",
+            "phenompeople",
+            "pinpoint",
+            "polymer",
+            "pushoperations",
+            "pyjamahr",
+            "quickin",
+            "recruitee",
+            "recooty",
+            "recrutor",
+            "redroverk12",
+            "rexx",
+            "rippling",
+            "rival",
+            "smartrecruiters",
+            "softgarden",
+            "softy",
+            "solides",
+            "successfactors",
+            "taleez",
+            "talentadore",
+            "talentia",
+            "talentreef",
+            "talentview",
+            "taleo",
+            "talosatscareers",
+            "teamtailor",
+            "trakstar",
+            "trinet",
+            "ultipro",
+            "umantis",
+            "welcometothejungle",
+            "werecruit",
+            "wizehire",
+            "workable",
+            "workday",
+            "workstream",
+            "zoho"
+          ],
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "datePostedAfter": {
+        "type": "string"
+      },
+      "descriptionExclusionSearch": {
+        "editor": "stringList",
+        "type": "array"
+      },
+      "descriptionSearch": {
+        "editor": "stringList",
+        "type": "array"
+      },
+      "descriptionType": {
+        "enum": [
+          "text",
+          "html"
+        ],
+        "type": "string"
+      },
+      "domainExclusionFilter": {
+        "editor": "stringList",
+        "type": "array"
+      },
+      "domainFilter": {
+        "editor": "stringList",
+        "type": "array"
+      },
+      "hasNoLocation": {
+        "default": false,
+        "type": "boolean"
+      },
+      "hasSalary": {
+        "type": "boolean"
+      },
+      "includeCompanyDetails": {
+        "type": "boolean"
+      },
+      "includeLinkedIn": {
+        "type": "boolean"
+      },
+      "liIndustryExclusionFilter": {
+        "editor": "stringList",
+        "type": "array"
+      },
+      "liIndustryFilter": {
+        "editor": "stringList",
+        "type": "array"
+      },
+      "liOrganizationEmployeesGte": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "liOrganizationEmployeesLte": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "liOrganizationSizeFilter": {
+        "items": {
+          "enum": [
+            "1",
+            "2-10",
+            "11-50",
+            "51-200",
+            "201-500",
+            "501-1000",
+            "1001-5000",
+            "5001-10000",
+            "10001+"
+          ],
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "limit": {
+        "default": 10,
+        "maximum": 5000,
+        "minimum": 10,
+        "type": "integer"
+      },
+      "locationExclusionSearch": {
+        "editor": "stringList",
+        "type": "array"
+      },
+      "locationSearch": {
+        "editor": "stringList",
+        "type": "array"
+      },
+      "organizationExclusionSearch": {
+        "editor": "stringList",
+        "type": "array"
+      },
+      "organizationSearch": {
+        "editor": "stringList",
+        "type": "array"
+      },
+      "populateAiRemoteLocation": {
+        "default": false,
+        "type": "boolean"
+      },
+      "populateAiRemoteLocationDerived": {
+        "default": false,
+        "type": "boolean"
+      },
+      "populateAiRemoteLocationNormalized": {
+        "default": false,
+        "type": "boolean"
+      },
+      "remoteOnlyLegacy": {
+        "type": "boolean"
+      },
+      "removeAgency": {
+        "type": "boolean"
+      },
+      "timeRange": {
+        "enum": [
+          "1h",
+          "24h",
+          "7d",
+          "6m"
+        ],
+        "type": "string"
+      },
+      "titleExclusionSearch": {
+        "editor": "stringList",
+        "type": "array"
+      },
+      "titleSearch": {
+        "editor": "stringList",
+        "type": "array"
+      }
+    },
+    "type": "object"
+  },
+  "input_schema_sha256": "50bcefcc1a533983afbf04fc070a38ca405355d3ea521ca8cb052d9dc19b1d77",
+  "lock_version": 2,
+  "locked_at": "2026-12-23T19:29:11Z",
+  "minimal_max_total_charge_usd": null,
+  "output_fields": [
+    "id",
+    "date_posted",
+    "date_created",
+    "title",
+    "organization",
+    "organization_url",
+    "date_valid_through",
+    "locations",
+    "locations_alt",
+    "location_type",
+    "location_requirements",
+    "salary",
+    "employment_type",
+    "url",
+    "source_type",
+    "source",
+    "source_domain",
+    "organization_logo",
+    "org_logo_permalink",
+    "locations_normalized",
+    "locations_normalized_structured",
+    "cities_derived",
+    "regions_derived",
+    "countries_derived",
+    "counties_derived",
+    "locations_derived",
+    "timezones_derived",
+    "lats_derived",
+    "lngs_derived",
+    "domain_derived",
+    "date_modified",
+    "modified_fields",
+    "description_text",
+    "description_html",
+    "ai_salary_currency",
+    "ai_salary_value",
+    "ai_salary_min_value",
+    "ai_salary_max_value",
+    "ai_salary_unit_text",
+    "ai_benefits",
+    "ai_experience_level",
+    "ai_work_arrangement",
+    "ai_work_arrangement_office_days",
+    "ai_remote_location",
+    "ai_remote_location_normalized",
+    "ai_remote_location_derived",
+    "ai_key_skills",
+    "ai_hiring_manager_name",
+    "ai_hiring_manager_email_address",
+    "ai_core_responsibilities",
+    "ai_requirements_summary",
+    "ai_working_hours",
+    "ai_employment_type",
+    "ai_job_language",
+    "ai_visa_sponsorship",
+    "ai_keywords",
+    "ai_taxonomies_a",
+    "ai_education",
+    "org_linkedin_name",
+    "org_linkedin_headcount",
+    "org_linkedin_website",
+    "org_linkedin_size",
+    "org_linkedin_slogan",
+    "org_linkedin_industry",
+    "org_linkedin_followers",
+    "org_linkedin_headquarters",
+    "org_linkedin_type",
+    "org_linkedin_founded_date",
+    "org_linkedin_specialties",
+    "org_linkedin_locations",
+    "org_linkedin_description",
+    "org_linkedin_slug",
+    "org_linkedin_recruitment_agency_derived",
+    "org_crunchbase_categories",
+    "org_crunchbase_total_investment"
+  ],
+  "output_schema_sha256": "0e6a91b2e89c3f4a3df8eeb274e102b8ecd15fb48313f35a1e9b7808b9cfb491",
+  "price_tier": "MAX",
+  "pricing_model": "PAY_PER_EVENT",
+  "start_fee_usd": 0.01
+}

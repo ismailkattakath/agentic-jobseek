@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "job.v1",
+  "description": "One career-site posting, as the weekly file lists it (docs/adr/0013). No description text and no hiring-manager field, by design.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "title", "company", "url", "source"],
+  "properties": {
+    "id": {"type": "string", "minLength": 1},
+    "title": {"type": "string", "minLength": 1},
+    "company": {"type": "string", "minLength": 1},
+    "company_slug": {"type": ["string", "null"]},
+    "url": {"type": "string", "minLength": 1},
+    "locations": {"type": ["array", "null"], "items": {"type": "string"}},
+    "employment_type": {"type": ["array", "null"], "items": {"type": "string"}},
+    "experience": {"type": ["string", "null"]},
+    "arrangement": {"type": ["string", "null"]},
+    "salary_min": {"type": ["number", "null"]},
+    "salary_max": {"type": ["number", "null"]},
+    "salary_currency": {"type": ["string", "null"]},
+    "posted": {"type": ["string", "null"]},
+    "indexed": {"type": ["string", "null"]},
+    "source": {"type": "string", "minLength": 1}
+  }
+}

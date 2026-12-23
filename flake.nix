@@ -24,6 +24,13 @@
       url = "github:kattakath/skills";
       flake = false;
     };
+    # Every Apify call, cap and ledger line (docs/adr/0013): the jobseek-apify CLI and the
+    # profiles-valid check, from harness.toml + actors/ + records/. Pinned to the commit that adds
+    # harness.toml [budget] weekly_usd (career-sites-pull plan, Task 1).
+    nix-apify = {
+      url = "github:kattakath/nix-apify/3baf9ea58132dec89d8b9915a8121cc86b9905e6";
+      inputs.repo-kit.follows = "repo-kit";
+    };
   };
 
   outputs =
@@ -31,6 +38,7 @@
       flake-parts,
       repo-kit,
       kattakath-skills,
+      nix-apify,
       ...
     }:
     flake-parts.lib.mkFlake { inherit inputs; } {
@@ -95,6 +103,13 @@
           # What scripts/pdf-gate.py reads as $ATS_SAFE_PDF: ats-safe-pdf's pdf-check scripts, from
           # the same pin. ONE binding for the devShell AND the gate.
           atsSafePdf = "${kattakath-skills}/plugins/ats-safe-pdf/skills/ats-safe-pdf";
+          # The career-site pull's CLI (nix run .#jobseek-apify) and its profiles-valid check.
+          # cli-spec-drift and agents-md-drift are left out: they would add generated copies here.
+          apify = nix-apify.lib.mkConsumer {
+            inherit pkgs;
+            harness = ./harness.toml;
+            secretItems.APIFY_TOKEN = "apify:api.apify.com:token"; # a Keychain item NAME, never a value
+          };
 
           gateSrc = lib.fileset.toSource {
             root = ./.;
@@ -158,6 +173,9 @@
 
           # Offline: no Drive, no database. Each command on its own line — under the builder's
           # `set -e` a failing `a` in an `a && b` list does not stop the script.
+          apps.jobseek-apify = apify.apps.jobseek-apify;
+          checks.profiles-valid = apify.checks.profiles-valid;
+
           checks.project-gate =
             pkgs.runCommandLocal "project-gate"
               {

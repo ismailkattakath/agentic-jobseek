@@ -1,0 +1,53 @@
+# Company career sites (Workday, iCIMS, SuccessFactors, ...), pulled once a week by
+# scripts/career-sites-pull.py (docs/adr/0013). Search terms are knobs read from Drive
+# (discovery/career-sites/search.json), never written here. Prices locked 2026-12-23:
+# $0.012 a row + $0.01 a start, so 20 rows = $0.25 exactly, the per-run and weekly cap.
+actor  = "fantastic-jobs/career-site-job-listing-api"
+build  = "0.0.85"
+record = "job.v1"
+
+[cost]
+cap_usd_per_run = 0.25
+events = { "apify-default-dataset-item" = "apify-default-dataset-item" }
+
+[input.defaults]
+timeRange = "7d"
+limit = 20
+removeAgency = true
+includeCompanyDetails = false
+descriptionType = "text"
+hasNoLocation = false
+populateAiRemoteLocation = false
+populateAiRemoteLocationNormalized = false
+populateAiRemoteLocationDerived = false
+# the 2026-12-23 trial's ATS list
+ats = ["workday", "dayforce", "icims", "eightfold", "phenompeople", "successfactors", "oraclecloud", "taleo", "bamboohr", "smartrecruiters"]
+
+[input.aliases]
+titles = "titleSearch"
+titles_exclude = "titleExclusionSearch"
+locations = "locationSearch"
+employment_types = "aiEmploymentTypeFilter"
+experience = "aiExperienceLevelFilter"
+limit = "limit"
+
+[input]
+require_any = ["titles"]
+
+# job.v1: no description text and no hiring-manager field, by design
+[map]
+id              = "id|str"
+title           = "title"
+company         = "organization"
+company_slug    = "org_linkedin_slug"
+url             = "url"
+locations       = "locations_derived|list"
+employment_type = "ai_employment_type|list"
+experience      = "ai_experience_level"
+arrangement     = "ai_work_arrangement"
+salary_min      = "ai_salary_min_value|float"
+salary_max      = "ai_salary_max_value|float"
+salary_currency = "ai_salary_currency"
+posted          = "date_posted|iso8601"
+indexed         = "date_created|iso8601"
+source          = "source"

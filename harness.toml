@@ -1,0 +1,16 @@
+# nix-apify consumer harness (schema harness.v1): the weekly career-site pull (docs/adr/0013).
+# Config only. Rows, records and the spend ledger live in Drive (discovery/career-sites/), set by
+# scripts/career-sites-pull.py; search terms live in Drive too (discovery/career-sites/search.json).
+[consumer]
+cli = "jobseek-apify"
+env_prefix = "JOBSEEK"
+data_env = "JOBSEEK_APIFY_DATA"
+state_env = "JOBSEEK_APIFY_STATE"
+# token_env defaults to APIFY_TOKEN (Keychain item apify:api.apify.com:token, read via `secret exec`)
+
+[budget]
+weekly_usd = 0.25  # per ISO week (UTC), checked under the ledger lock: one paid run a week
+monthly_usd = 1.25 # five weeks at the weekly cap
+
+[input]
+knobs = ["titles", "titles_exclude", "locations", "employment_types", "experience", "limit"]
