@@ -26,9 +26,10 @@ import subprocess
 import sys
 import tempfile
 from collections.abc import Callable
-from datetime import UTC, date, datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
 
+UTC = timezone.utc  # datetime.UTC needs Python 3.11; launchd may run the system python3
 NOT_BEFORE = date(2027, 1, 7)
 SLUG = "career-sites"
 TOKEN_ITEM = "apify:api.apify.com:token"
@@ -308,6 +309,13 @@ def pull(cli: Cli, search: dict, out_dir: Path, today: date) -> int:
             PULL, "records", "the run's records file is missing or unreadable"
         ) from None
     raw_rows = int(summary.get("fetched", 0))
+    if raw_rows > 0 and not jobs:
+        # every fetched row rejected by the map or the contract: a broken profile, not an empty week
+        raise Fail(
+            PULL,
+            "normalize",
+            f"{raw_rows} rows fetched, 0 normalized (see the run's rejects)",
+        )
     ids, keys = seen_before(earlier_weekly(out_dir, today))
     kept, dropped = dedupe(jobs, ids, keys)
     limit = int(search.get("limit", DEFAULT_LIMIT))

@@ -7,6 +7,8 @@ The clock and the CLI are parameters of main(), set only here, so no flag or env
 can move the start date (NOT_BEFORE) in the real script.
 """
 
+from __future__ import annotations
+
 import contextlib
 import importlib.util
 import io
@@ -15,7 +17,7 @@ import os
 import stat
 import sys
 import tempfile
-from datetime import UTC, date, datetime
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
@@ -100,7 +102,7 @@ def job(
 
 
 def at(s):
-    return lambda: datetime.fromisoformat(s).replace(tzinfo=UTC)
+    return lambda: datetime.fromisoformat(s).replace(tzinfo=timezone.utc)
 
 
 class Env:
@@ -400,6 +402,24 @@ rc = e.run(at("2027-01-07T07:00:00"))
 w = e.weekly("2027-01-07")
 checks["zero rows: empty weekly file, exit 0"] = (
     rc == 0 and w and w["jobs"] == [] and w["raw_rows"] == 0 and not w["truncated"]
+)
+
+# 8b. rows fetched but none normalized: a broken profile, never a silent empty week
+e = Env()
+e.set(
+    refresh=[
+        {
+            "rc": 0,
+            "run_id": "r1",
+            "fetched": 5,
+            "finishedAt": "2027-01-07T07:01:00Z",
+            "records": [],
+        }
+    ]
+)
+rc = e.run(at("2027-01-07T07:00:00"))
+checks["fetched 5, normalized 0: exit 2, FAIL [normalize], no file"] = (
+    rc == 2 and "FAIL [normalize]" in e.stderr and e.weekly("2027-01-07") is None
 )
 
 # 9. Drive not mounted: non-zero before any call
