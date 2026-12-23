@@ -77,6 +77,20 @@ maxTurns: 80
      - De-duplicate against every other board in step 4: many posts relay LinkedIn or company postings.
    - **Report** `WhatsApp: <N> posts in window, <M> job posts, <K> kept`. The post count is the
      measurement ADR-0012 asked for: volume is an unverified assumption.
+2f. **Company career sites (read a file, never call; docs/adr/0013).** A Thursday job,
+   `scripts/career-sites-pull.py`, already pulled them under nix-apify's caps.
+   - Read the newest `DRIVE/discovery/career-sites/<YYYY-MM-DD>.json` (the name is a date; ignore
+     `search.json` and every subfolder). Each item of `jobs` is one row, board
+     `career-sites:<source>` (the ATS name in its `source` field).
+   - Apply the usual role-folder match (step 4) and deal-breakers (step 5). The file already dropped
+     repeats of earlier weekly files; do not drop a row only because an earlier week listed it.
+   - Report one line: `Career sites: <N> new, $<charged_usd>`. When `charge_unsettled` is true
+     write `$unsettled (capped at 0.25)` instead of a figure. Append `TRUNCATED` when `truncated`
+     is true (20 raw rows hit the limit, so older matches were cut off).
+   - No dated file: `Career sites: ABSENT`. Its date is more than 7 days before today:
+     `Career sites: STALE (<date>)`, and still use its rows. A file that does not parse:
+     `Career sites: FAILED (unreadable)`.
+   - Never call the Actor or `jobseek-apify`, never re-run the script, and never fail the stage.
 3. Try the Indeed connector once (ToolSearch "Indeed"). If it is rate-limited or absent, say so
    and continue with jobspy alone.
 3b. **Recruiter-email intake (read-only):** Kattakath Workspace `gmail_search_threads`, then

@@ -27,12 +27,13 @@ one copy. The ADRs below record each choice here and the alternative it beat.
 | `docs/adr/0010-apify-trial.md` | Apify sourcing trial: ATS index wired weekly (pinned build, hard $1/week cap in code), Glassdoor rejected, LinkedIn opt-in per role |
 | `docs/adr/0011-job-bank-discover.md` | Job Bank as a DISCOVER source: the public HTML search, verified postings flagged and cross-checked; the Atom feed, open data and Apify actors rejected |
 | `docs/adr/0012-whatsapp-channel-discover.md` | A WhatsApp channel as a DISCOVER source: read-only through the operator's own web.whatsapp.com session in Chrome, pane-scoped collector; Baileys spare number and scrape-harness rejected |
+| `docs/adr/0013-career-sites-pull.md` | Company career sites as a DISCOVER source: a Claude-free Thursday script (`scripts/career-sites-pull.py`), every cap in nix-apify ($0.25/week), no paid run before 2027-01-07; a guard in this repo and a step in the Monday run rejected |
 
 ## Architecture — stages and one gate
 
 | Stage | Components | Writes to |
 |---|---|---|
-| DISCOVER | `jobspy` scraper · the claude.ai Indeed connector · `scripts/jobbank-feed.py` (Job Bank, verified postings flagged; docs/adr/0011) · a WhatsApp channel via Claude in Chrome (`scripts/whatsapp-channel-collect.js`; docs/adr/0012) | `$JOBSEEK_DRIVE_DIR/discovery/` |
+| DISCOVER | `jobspy` scraper · the claude.ai Indeed connector · `scripts/jobbank-feed.py` (Job Bank, verified postings flagged; docs/adr/0011) · a WhatsApp channel via Claude in Chrome (`scripts/whatsapp-channel-collect.js`; docs/adr/0012) · company career sites, pulled each Thursday by `scripts/career-sites-pull.py` through nix-apify (docs/adr/0013) | `$JOBSEEK_DRIVE_DIR/discovery/` |
 | SCAFFOLD | `scripts/new-application.sh` · `templates/application/` | a role folder under `$JOBSEEK_DRIVE_DIR/applications/` |
 | TAILOR | `tailor-application` skill · `jsonresume validate` · `theme/` + `scripts/render.sh` (renders and gates) · `scripts/final-check.py` | the role folder |
 | TRACK | `status.md` in the role folder | the role folder |
@@ -109,6 +110,7 @@ The settings comment (JSON cannot carry one):
 scripts/new-application.sh "<Company>" "<Role>"            # scaffold a role folder in Drive
 scripts/evidence.sh "<claim>" [--scope enterprise] [--full] # the evidence gate's lookup
 scripts/jobbank-feed.py --noc <code> --location <loc> --applications <dir>  # Job Bank sweep, verified flagged
+scripts/career-sites-pull.py [--rehearse]                  # weekly career-site pull; rehearses only before 2027-01-07
 scripts/job-validate.py "<folder>/job.json"                 # job schema + completeness gate
 scripts/job-evidence.sh "<folder>" [--scope enterprise]     # one evidence query per requirement
 scripts/claims.sh search "<draft bullet>"                   # past rulings; `rebuild` after edits
