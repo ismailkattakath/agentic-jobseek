@@ -255,6 +255,8 @@
                 python3 scripts/test/jobbank-feed-test.py
                 # The ATS index's hard $1/week cap, enforced in code (no network, no spend).
                 python3 scripts/test/ats-index-call-test.py
+                # The weekly career-site pull: stub CLI, start date, recovery, repeats (docs/adr/0013).
+                python3 scripts/test/career-sites-pull-test.py
                 # The routine's read-only environment drift check (synthetic env and venv).
                 python3 scripts/test/env-drift-test.py
                 # The success ping: notifies with counts, without SUMMARY, never on a dry run, never fails.
