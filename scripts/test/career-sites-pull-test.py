@@ -51,7 +51,9 @@ if args[0] == "refresh":
     rec = data / "records" / "job.v1" / "career-sites" / f"{r['run_id']}.jsonl"
     raw.parent.mkdir(parents=True, exist_ok=True); rec.parent.mkdir(parents=True, exist_ok=True)
     raw.write_text("".join("{}\n" for _ in range(r["fetched"])))
-    (raw.parent / f"{r['run_id']}.run.json").write_text(json.dumps({"id": r["run_id"], "finishedAt": r["finishedAt"]}))
+    # the sidecar as nix-apify's normalize.write_run_context writes it: `finished_at`, never `finishedAt`
+    (raw.parent / f"{r['run_id']}.run.json").write_text(json.dumps({"id": r["run_id"], "finished_at": r["finishedAt"],
+                                                                     "act_id": None, "build_number": "0.0.85"}))
     rec.write_text("".join(json.dumps(j) + "\n" for j in r["records"]))
     print(json.dumps({"slug": "career-sites", "run_id": r["run_id"], "reused": r.get("reused", False),
                       "charged_usd": r.get("charged_usd", 0.25), "unsettled": r.get("unsettled", False),

@@ -227,9 +227,11 @@ def rehearse(cli: Cli, search: dict) -> int:
 
 
 def finished_in_week(summary: dict, today: date) -> bool:
+    # nix-apify's run-context sidecar (normalize.write_run_context): <run-id>.run.json beside the raw
+    # rows, its finish time as `finished_at` (canonical UTC). It is never a field of refresh --json.
     ctx = Path(summary.get("raw", "")).with_suffix(".run.json")
     try:
-        fin = json.loads(ctx.read_text(encoding="utf-8")).get("finishedAt")
+        fin = json.loads(ctx.read_text(encoding="utf-8")).get("finished_at")
         when = datetime.fromisoformat(str(fin).replace("Z", "+00:00")).astimezone(UTC).date()
     except (OSError, ValueError, AttributeError, TypeError):
         return False
