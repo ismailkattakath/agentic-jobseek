@@ -258,6 +258,8 @@
                 grep -q '^PASS' vera.txt || { cat vera.txt >&2; exit 1; }
                 # Locked facts: tailoring may never change a name, title, date, link or degree.
                 python3 scripts/test/facts-check-test.py
+                # The merge that builds a résumé from the master refuses every locked field.
+                python3 scripts/test/tailor-merge-test.py
                 # The ats-safe-pdf gate (scripts/pdf-gate.py): pass, mutants fail, fail closed.
                 export ATS_SAFE_PDF=${atsSafePdf}
                 python3 scripts/test/pdf-gate-test.py

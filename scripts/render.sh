@@ -23,6 +23,11 @@ done
 
 dir="${1%/}"
 resume="$dir/resume.json"
+# tailor.json holds the flexible changes only: rebuild resume.json from it and the live master.
+# Folders from before tailor-merge.py have none; facts-check.py below still guards them.
+if [ -f "$dir/tailor.json" ]; then
+  python3 "$(dirname "$0")/tailor-merge.py" "$dir/tailor.json" "$resume"
+fi
 [ -f "$resume" ] || {
   echo "error: no resume.json in $dir" >&2
   exit 1

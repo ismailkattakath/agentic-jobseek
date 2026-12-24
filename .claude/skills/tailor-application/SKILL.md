@@ -68,7 +68,12 @@ The master is the published JSON Resume at `$JOBSEEK_MASTER_URL` (read it with `
      approves it. If they decline, nothing was written.
    - **Never write a pending fact into the résumé without approval.** Until `approve` has
      run, a pending row is a lead, not a backing; an unanswered or declined item is a gap.
-4. **Tailor `<folder>/resume.json`** (`rules/evidence-gate.md` governs every edit):
+4. **Tailor: write `<folder>/tailor.json`, never `resume.json`** (`rules/evidence-gate.md` governs
+   every edit). It holds only your changes to flexible fields: `basics.label`, `basics.summary`,
+   each shown role's `summary` / `highlights` / `keywords`, `skills` and `projects` (shape: the
+   header of `scripts/tailor-merge.py`). Read the whole master first, for context. Then
+   `scripts/tailor-merge.py <folder>/tailor.json <folder>/resume.json` merges them into a fresh
+   copy of the master and refuses any other key; `render.sh` runs it again on every build.
    - Reorder `work[].highlights`, `skills` and `projects` so the most relevant lead.
    - Reword in the posting's vocabulary **only where an evidence row backs it**; quantify
      only where the store has the number.
