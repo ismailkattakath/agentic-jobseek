@@ -73,7 +73,12 @@ The master is the published JSON Resume at `$JOBSEEK_MASTER_URL` (read it with `
    - Reword in the posting's vocabulary **only where an evidence row backs it**; quantify
      only where the store has the number.
    - Add an omitted strength **only if step 3 retrieved it**.
-   - Tune `basics.summary` / `basics.label`; foreground the named stack, but only skills the
+   - **Never edit a locked fact.** Names, contact details, profile links, employer names and
+     websites, job titles, all dates, and the education entry are copied from the master exactly
+     (`scripts/facts-check.py`; `render.sh` and `final-check.py` both run it). A role with no
+     `endDate` in the master gets none here and prints its start date alone. A wrong fact is
+     corrected in the master, with the operator's approval.
+   - Tune `basics.summary` / `basics.label` (the label echoes the posting's own title words); foreground the named stack, but only skills the
      master already claims.
    - A hard requirement with no backing is a **gap to disclose**, not a line to write.
    - Keep it schema-valid; preserve `meta.theme` (it drives the jsonresume.org page, not the PDF).

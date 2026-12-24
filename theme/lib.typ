@@ -25,11 +25,13 @@
 )
 
 #let months = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
-#let fmt(d) = if d == none { "Present" } else if d.len() >= 7 {
+#let fmt(d) = if d.len() >= 7 {
   months.at(int(d.slice(5, 7)) - 1) + " " + d.slice(0, 4)
 } else { d }
-#let span(e) = if get(e, "startDate") == none and get(e, "endDate") == none { none } else {
-  fmt(get(e, "startDate")) + " – " + fmt(get(e, "endDate"))
+// No end date prints the start date alone: never "Present", never a trailing dash.
+#let span(e) = {
+  let dates = (get(e, "startDate"), get(e, "endDate")).filter(d => d != none)
+  if dates.len() > 0 { dates.map(fmt).join(" – ") }
 }
 #let bare(u) = u.replace("https://", "").replace("http://", "").replace(regex("^www\."), "").trim("/")
 #let url-link(u) = link(u, bare(u))

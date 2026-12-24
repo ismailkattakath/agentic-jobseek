@@ -113,6 +113,20 @@ def main():
         "a date per work entry",
         f"{dates} dates for {len(work)} roles",
     )
+    facts = subprocess.run(
+        [
+            sys.executable,
+            os.path.join(os.path.dirname(os.path.abspath(__file__)), "facts-check.py"),
+            os.path.join(folder, "resume.json"),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    add(
+        facts.returncode == 0,
+        "locked facts match master",
+        (facts.stdout + facts.stderr).strip().replace("\n", "; "),
+    )
     ph = PLACEHOLDER.findall(text)
     add(not ph, "no placeholders", ", ".join(ph) or "none")
     zw = len(ZERO_WIDTH.findall(text))

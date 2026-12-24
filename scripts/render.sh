@@ -52,8 +52,10 @@ role="$(pascal "$role_raw")"
 }
 out="$dir/$full-$role.pdf"
 
-# Validate before rendering.
+# Validate before rendering; then the locked facts (names, titles, dates, links, education) must
+# equal the live master's.
 jsonresume validate --path "$resume"
+python3 "$(dirname "$0")/facts-check.py" "$resume"
 
 # Render with the repo's own theme (theme/, docs/adr/0005-own-theme.md), then gate the text
 # layer: order + completeness in an ATS-style extraction. A failing gate keeps the PDF but
