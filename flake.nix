@@ -25,13 +25,11 @@
       flake = false;
     };
     # Every Apify call, cap and ledger line (docs/adr/0013): the jobseek-apify CLI and the
-    # profiles-valid check, from harness.toml + actors/ + records/. Pinned to the commit that adds
-    # harness.toml [budget] weekly_usd (career-sites-pull plan, Task 1).
+    # profiles-valid check, from harness.toml + actors/ + records/. Tracks main: flake.lock pins
+    # it and update-flake-lock moves it under the shared checks.
     nix-apify = {
-      url = "github:kattakath/nix-apify/3baf9ea58132dec89d8b9915a8121cc86b9905e6";
+      url = "github:kattakath/nix-apify";
       inputs.repo-kit.follows = "repo-kit";
-      # One kattakath-skills lock node: scrape-harness (via nix-apify) follows ours.
-      inputs.scrape-harness.inputs.kattakath-skills.follows = "kattakath-skills";
     };
   };
 

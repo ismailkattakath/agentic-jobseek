@@ -86,21 +86,19 @@
         ],
         "repo-kit": [
           "repo-kit"
-        ],
-        "scrape-harness": "scrape-harness"
+        ]
       },
       "locked": {
-        "lastModified": 1798044043,
-        "narHash": "sha256-w0rE6sTc1eIlqC5tQTmX3WG6mULjOJXxupALI7iO6t0=",
+        "lastModified": 1798496695,
+        "narHash": "sha256-LQMRZirFbtoQEeVXhKfa6IHY867asjJuZHjmxkT4KTI=",
         "owner": "kattakath",
         "repo": "nix-apify",
-        "rev": "3baf9ea58132dec89d8b9915a8121cc86b9905e6",
+        "rev": "e91abc3afe591300b00f7d65878923e3e2a7e0e8",
         "type": "github"
       },
       "original": {
         "owner": "kattakath",
         "repo": "nix-apify",
-        "rev": "3baf9ea58132dec89d8b9915a8121cc86b9905e6",
         "type": "github"
       }
     },
@@ -154,49 +152,6 @@
           "nixpkgs"
         ],
         "repo-kit": "repo-kit"
-      }
-    },
-    "scrape-harness": {
-      "inputs": {
-        "flake-parts": [
-          "nix-apify",
-          "scrape-harness",
-          "repo-kit",
-          "flake-parts"
-        ],
-        "kattakath-skills": [
-          "kattakath-skills"
-        ],
-        "nixpkgs": [
-          "nix-apify",
-          "scrape-harness",
-          "repo-kit",
-          "nixpkgs"
-        ],
-        "repo-kit": [
-          "nix-apify",
-          "repo-kit"
-        ],
-        "treefmt-nix": [
-          "nix-apify",
-          "scrape-harness",
-          "repo-kit",
-          "treefmt-nix"
-        ]
-      },
-      "locked": {
-        "lastModified": 1796981314,
-        "narHash": "sha256-bdzVYQf6i2ODy4hpp8uAPKq4R2jXz7HscG/5/tBSeHY=",
-        "owner": "ismailkattakath",
-        "repo": "scrape-harness",
-        "rev": "c34d641dcbae143090c3773c45123d80285cc812",
-        "type": "github"
-      },
-      "original": {
-        "owner": "ismailkattakath",
-        "repo": "scrape-harness",
-        "rev": "c34d641dcbae143090c3773c45123d80285cc812",
-        "type": "github"
       }
     },
     "treefmt-nix": {
