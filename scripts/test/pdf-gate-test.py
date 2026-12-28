@@ -130,11 +130,42 @@ def main():
             "pdf-text-check.py missing: FAILS closed",
         )
 
-        vers = ["1.9.0", "1.10.0", "1.1.2"]
-        expect(
-            max(vers, key=gate.version_key) == "1.10.0" and max(vers) == "1.9.0",
-            "plugin cache resolver: 1.10.0 beats 1.9.0 (a plain sort picks 1.9.0)",
+        # One resolver: with $ATS_SAFE_PDF unset, the copy installed_plugins.json names wins,
+        # never a newer-looking stray in the cache (the old lexical glob picked 1.9.0 > 1.10.0).
+        home = os.path.join(tmp, "home")
+        cache = os.path.join(home, ".claude/plugins/cache/kattakath/ats-safe-pdf")
+        for v in ("1.9.0", "1.10.0"):
+            sd = os.path.join(cache, v, "skills/ats-safe-pdf/scripts")
+            os.makedirs(sd)
+            open(os.path.join(sd, "pdf-text-check.py"), "w").write("")
+        json.dump(
+            {
+                "plugins": {
+                    "ats-safe-pdf@kattakath": [
+                        {"installPath": os.path.join(cache, "1.10.0")}
+                    ]
+                }
+            },
+            open(os.path.join(home, ".claude/plugins/installed_plugins.json"), "w"),
         )
+        saved = {k: os.environ.get(k) for k in ("HOME", "ATS_SAFE_PDF")}
+        os.environ["HOME"] = home
+        os.environ.pop("ATS_SAFE_PDF", None)
+        try:
+            got = gate.checker_path()
+            os.remove(os.path.join(home, ".claude/plugins/installed_plugins.json"))
+            none = gate.checker_path()
+        finally:
+            for k, v in saved.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+        expect(
+            got and "/1.10.0/" in got,
+            "resolver: the registry's install (1.10.0) wins over a stray 1.9.0",
+        )
+        expect(none is None, "resolver: no registry entry -> None (fails closed)")
 
         empty = os.path.join(tmp, "empty")
         os.makedirs(empty)

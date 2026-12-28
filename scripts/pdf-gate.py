@@ -18,12 +18,14 @@ backups and are not checked. They are the three steps of ats-safe-pdf's /pdf-che
 
 It FAILS CLOSED. A missing verapdf, pdffonts, pdftotext or pdf-text-check.py is a failure,
 never a skip. pdf-text-check.py is found at $ATS_SAFE_PDF/scripts/ (the devShell and the flake
-gate set it from the pinned kattakath-skills input), else in the installed plugin cache.
+gate set it from the pinned kattakath-skills input), else from the installed plugin that
+~/.claude/plugins/installed_plugins.json names (scripts/house-style-dir's resolver).
 
 Exit 1 on any failure. Standard library only.
 """
 
 import glob
+import importlib.machinery
 import importlib.util
 import json
 import os
@@ -36,28 +38,21 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
-def version_key(name):
-    """'1.10.0' > '1.9.0': numeric parts compare as numbers (a plain sort is lexical)."""
-    return [
-        (0, int(p), "") if p.isdigit() else (1, 0, p) for p in re.split(r"[.\-+]", name)
-    ]
-
-
 def checker_path():
-    """ats-safe-pdf's pdf-text-check.py, or None."""
-    cands = []
-    if os.environ.get("ATS_SAFE_PDF"):
-        cands.append(
-            os.path.join(os.environ["ATS_SAFE_PDF"], "scripts", "pdf-text-check.py")
-        )
-    root = os.path.expanduser("~/.claude/plugins/cache/kattakath/ats-safe-pdf")
-    cands += sorted(
-        glob.glob(
-            os.path.join(root, "*/skills/ats-safe-pdf/scripts/pdf-text-check.py")
-        ),
-        key=lambda p: version_key(os.path.relpath(p, root).split(os.sep)[0]),
-    )[-1:]
-    return next((c for c in cands if os.path.isfile(c)), None)
+    """ats-safe-pdf's pdf-text-check.py, or None: $ATS_SAFE_PDF, else the INSTALLED plugin
+    named in installed_plugins.json, through house-style-dir's resolver (one resolver)."""
+    loader = importlib.machinery.SourceFileLoader(
+        "house_style_dir", os.path.join(HERE, "house-style-dir")
+    )
+    spec = importlib.util.spec_from_loader("house_style_dir", loader)
+    assert spec
+    hsd = importlib.util.module_from_spec(spec)
+    loader.exec_module(hsd)
+    for d in hsd.candidates("ats-safe-pdf", "ATS_SAFE_PDF"):
+        c = os.path.join(d, "scripts", "pdf-text-check.py")
+        if os.path.isfile(c):
+            return c
+    return None
 
 
 def resume_markers(resume_path):

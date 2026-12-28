@@ -22,8 +22,12 @@ NEEDED = ("doc_md.py", "doc_style.py", "doc_check.py", "doc_replace.py")
 FIX = "update it: claude plugin update house-style@kattakath (needs >= 2.6.0)"
 
 
-def candidates():
-    env = os.environ.get("HOUSE_STYLE_DIR")
+def candidates(plugin="house-style", env_var="HOUSE_STYLE_DIR"):
+    """Skill dirs for an installed kattakath plugin: $env_var if set, else every install of
+    `plugin` in installed_plugins.json, in its order. The ONE plugin resolver in this repo:
+    pdf-gate.py imports it for ats-safe-pdf (a glob of the cache sorted lexically picked 1.9.0
+    over 1.10.0, and could pick a copy the registry no longer names)."""
+    env = os.environ.get(env_var)
     if env:
         yield env
         return
@@ -33,9 +37,9 @@ def candidates():
     except (OSError, ValueError, KeyError):
         return
     for key, installs in plugins.items():
-        if key.split("@")[0] == "house-style":
+        if key.split("@")[0] == plugin:
             for inst in installs:
-                yield os.path.join(inst.get("installPath", ""), "skills/house-style")
+                yield os.path.join(inst.get("installPath", ""), "skills", plugin)
 
 
 def main():
