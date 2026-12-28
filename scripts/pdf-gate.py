@@ -38,7 +38,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 def version_key(name):
     """'1.10.0' > '1.9.0': numeric parts compare as numbers (a plain sort is lexical)."""
-    return [(0, int(p), "") if p.isdigit() else (1, 0, p) for p in re.split(r"[.\-+]", name)]
+    return [
+        (0, int(p), "") if p.isdigit() else (1, 0, p) for p in re.split(r"[.\-+]", name)
+    ]
 
 
 def checker_path():

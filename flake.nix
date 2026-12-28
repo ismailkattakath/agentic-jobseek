@@ -281,6 +281,8 @@
                 python3 scripts/test/career-sites-pull-test.py
                 # The routine's read-only environment drift check (synthetic env and venv).
                 python3 scripts/test/env-drift-test.py
+                # The weekly gate: a UUID inside a posting URL is not a doc_id citation.
+                python3 scripts/test/strategy-check-test.py
                 # The success ping: notifies with counts, without SUMMARY, never on a dry run, never fails.
                 bash scripts/test/weekly-notify-test.sh
                 # claude.ai's 403 (subscription access disabled) fails loudly: non-zero, a named
