@@ -37,7 +37,7 @@ DOCS = {
     "| company | reason |\n|---|---|\n| Hooli | below the floor |\n",
     "redteam.md": "# Red Team — 2026-01-05\n\n## hm-skeptic\n\n| finding | verdict |\n"
     "|---|---|\n| No eval metric | open: needs operator decision |\n",
-    "cover.md": "# Jane Doe\n\njane@example.com | Toronto, ON\n\nJanuary 5, 2026\n\n"
+    "cover.md": "# Jane Doe\n\njane@example.com | Springfield, NR\n\nJanuary 5, 2026\n\n"
     "Dear Acme Hiring Team,\n\nBody.\n\nSincerely, Jane Doe\n",
 }
 
@@ -107,7 +107,7 @@ def main():
         )
 
         bad = os.path.join(tmp, "untitled.md")
-        open(bad, "w").write("Jane Doe | Toronto, ON\n\nDear Acme Hiring Team,\n")
+        open(bad, "w").write("Jane Doe | Springfield, NR\n\nDear Acme Hiring Team,\n")
         r = run(
             [
                 sys.executable,
