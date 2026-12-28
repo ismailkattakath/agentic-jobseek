@@ -20,6 +20,20 @@ import sys
 from pathlib import Path
 
 UUID = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b")
+URL = re.compile(r"https?://[^\s)|>]+")
+# A UUID inside a posting link (an ATS job id: jobs.lever.co/<co>/<uuid>) is not a citation.
+# The 2026-12-28 weekly run failed its gate on three of these. Strip URLs, and any
+# scheme-less path segment, before matching doc_ids.
+IN_PATH = re.compile(
+    r"(?<=[/=])[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+)
+
+
+def cited_ids(text: str) -> set[str]:
+    """doc_ids cited in text: every UUID outside a URL or a path segment."""
+    return set(UUID.findall(IN_PATH.sub(" ", URL.sub(" ", text))))
+
+
 RULING = re.compile(r"\b(fixed|rebutted|open)\b", re.I)
 
 
@@ -50,7 +64,7 @@ def main() -> int:
     fails = []
 
     shortlist = (out / "shortlist.md").read_text().split("## Excluded")[0]
-    cited = set(UUID.findall(shortlist))
+    cited = cited_ids(shortlist)
     bad = sorted(cited - approved)
     print(
         f"shortlist: {len(cited)} distinct doc_ids cited, {len(cited) - len(bad)} approved"
@@ -62,7 +76,7 @@ def main() -> int:
         fails.append(f"shortlist cites {state} doc_id {d}")
     if not cited:
         fails.append("shortlist cites no doc_id")
-    roles = len(set(re.findall(r"https?://[^\s)|>]+", shortlist)))
+    roles = len(set(URL.findall(shortlist)))
     print(f"shortlist: {roles} distinct role URLs")
     if roles < a.min_roles:
         fails.append(f"shortlist has {roles} role URLs, needs {a.min_roles}")
