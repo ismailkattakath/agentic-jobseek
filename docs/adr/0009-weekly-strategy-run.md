@@ -1,7 +1,8 @@
 # ADR-0009 — The weekly job-strategy run: a local launchd job, not a cloud routine
 
-**Status:** proposed, 2026-11-29. It needs one guard change in kattakath/skills (§ 3.2) and one
-launchd agent in nix-config (§ 4) before it can run.
+**Status:** accepted and implemented, 2026-11-29 (proposed the same day). The guard change
+landed as kattakath/skills b8d3649 (kattakath-workspace 3.7.0, § 3.2). The launchd agent landed
+as kattakath/nix-config e97abba (`modules/home/jobseek-weekly.nix`, heartbeat `jobseek-weekly`, § 4).
 
 ## 1. Problem
 
