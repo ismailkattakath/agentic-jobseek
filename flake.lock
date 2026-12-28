@@ -58,11 +58,11 @@
     "kattakath-skills": {
       "flake": false,
       "locked": {
-        "lastModified": 1797950028,
-        "narHash": "sha256-Q26TQioPe2/XZtgs4asBz+u93+oj7r2uCgYJP8ep58Q=",
+        "lastModified": 1798154004,
+        "narHash": "sha256-NxEXs9ogz/sE9pOC9doC1cs/6gJ79I7RZJpqEMQGclQ=",
         "owner": "kattakath",
         "repo": "skills",
-        "rev": "029ce3891dba6b641d77c9b5d7d1d2962d17f3a7",
+        "rev": "75a421032dac55601fe013080d9fb865f14954ec",
         "type": "github"
       },
       "original": {
@@ -144,11 +144,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1797854401,
-        "narHash": "sha256-aN7Co5yfStF/6Gfl+HpDBth65Ey/M6xJwb2xCtuc+iQ=",
+        "lastModified": 1798323821,
+        "narHash": "sha256-dy3XjY7iVep1bd6Hf8Y6hXcfDgQJgDphXl7Mji37DDk=",
         "owner": "ismailkattakath",
         "repo": "repo-kit",
-        "rev": "2138e3a804a4f742ac7f9e6063ae84d6cb9c3239",
+        "rev": "52ed10a7b87d47f64ec45e3babf9b48efecaf719",
         "type": "github"
       },
       "original": {
