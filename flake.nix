@@ -30,6 +30,8 @@
     nix-apify = {
       url = "github:kattakath/nix-apify/3baf9ea58132dec89d8b9915a8121cc86b9905e6";
       inputs.repo-kit.follows = "repo-kit";
+      # One kattakath-skills lock node: scrape-harness (via nix-apify) follows ours.
+      inputs.scrape-harness.inputs.kattakath-skills.follows = "kattakath-skills";
     };
   };
 
