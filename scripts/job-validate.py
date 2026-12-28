@@ -2,7 +2,7 @@
 """job-validate.py <job.json> [--items]
 
 Validate a role folder's job.json against the JSON Resume job-description schema
-(schemas/job-schema.json, pinned — see docs/adr/0003-job-schema.md), then check that the
+(schemas/job-schema.json, pinned — see docs/adr/0003-job-schema-claims-and-master.md), then check that the
 extraction is usable for tailoring: a title and company, and at least one responsibility,
 qualification and skill. Exit 1 on any failure.
 

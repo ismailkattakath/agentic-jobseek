@@ -130,6 +130,12 @@ def main():
             "pdf-text-check.py missing: FAILS closed",
         )
 
+        vers = ["1.9.0", "1.10.0", "1.1.2"]
+        expect(
+            max(vers, key=gate.version_key) == "1.10.0" and max(vers) == "1.9.0",
+            "plugin cache resolver: 1.10.0 beats 1.9.0 (a plain sort picks 1.9.0)",
+        )
+
         empty = os.path.join(tmp, "empty")
         os.makedirs(empty)
         rows = gate.check_folder(empty)

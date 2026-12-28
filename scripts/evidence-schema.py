@@ -3,8 +3,8 @@
 
 Every line of every FILE must be one document that matches the schema (docs/adr/0007) and whose
 content_hash is sha256(content) — the same recipe evidence-sync.sh enforces. Prints each
-violation as FILE:LINE: message and exits 1 if there is any. Also importable (see
-evidence-migrate-0007.py): errors(doc) -> [message, ...].
+violation as FILE:LINE: message and exits 1 if there is any. Also importable:
+errors(doc) -> [message, ...].
 
 Uses the `jsonschema` package when it is importable (the devShell ships it); otherwise a small
 built-in validator covering exactly the keywords the schema uses (type, required, properties,

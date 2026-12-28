@@ -36,6 +36,11 @@ import tempfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
+def version_key(name):
+    """'1.10.0' > '1.9.0': numeric parts compare as numbers (a plain sort is lexical)."""
+    return [(0, int(p), "") if p.isdigit() else (1, 0, p) for p in re.split(r"[.\-+]", name)]
+
+
 def checker_path():
     """ats-safe-pdf's pdf-text-check.py, or None."""
     cands = []
@@ -43,12 +48,12 @@ def checker_path():
         cands.append(
             os.path.join(os.environ["ATS_SAFE_PDF"], "scripts", "pdf-text-check.py")
         )
+    root = os.path.expanduser("~/.claude/plugins/cache/kattakath/ats-safe-pdf")
     cands += sorted(
         glob.glob(
-            os.path.expanduser(
-                "~/.claude/plugins/cache/kattakath/ats-safe-pdf/*/skills/ats-safe-pdf/scripts/pdf-text-check.py"
-            )
-        )
+            os.path.join(root, "*/skills/ats-safe-pdf/scripts/pdf-text-check.py")
+        ),
+        key=lambda p: version_key(os.path.relpath(p, root).split(os.sep)[0]),
     )[-1:]
     return next((c for c in cands if os.path.isfile(c)), None)
 
