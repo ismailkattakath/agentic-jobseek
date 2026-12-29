@@ -158,6 +158,9 @@ the job runs on a `claude setup-token` credential. So the run reaches the SAME p
 - That the Workflow tool runs inside a headless `claude -p` session. The first dry run settles it;
   the fallback is to run the five agents through the Agent tool in the same order.
 
-That the 336 h grant is absolute, not sliding. The Cloudflare docs do not say. **Re-check on
-2026-12-29** (day 8): the same read-only headless Drive call in this checkout. Measured
+That the 336 h grant is absolute, not sliding. The Cloudflare docs do not say. Measured
 2026-12-21: the claude.ai connector is absent under the setup-token, so § 3.5 replaced it.
+**Watched in code, not by a date:** `scripts/kws-login.sh` signs in and records the login time.
+Then every weekly run logs one `GRANT:` line (`scripts/grant-age.py`) with the grant's age and
+the connector's outcome. The first run past 336 h settles it: `SLIDING` (still works),
+`ABSOLUTE` (fails) or `SHORTER` (failed earlier).

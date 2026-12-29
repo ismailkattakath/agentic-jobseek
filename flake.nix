@@ -283,6 +283,8 @@
                 python3 scripts/test/env-drift-test.py
                 # The weekly gate: a UUID inside a posting URL is not a doc_id citation.
                 python3 scripts/test/strategy-check-test.py
+                # ADR-0009 § 6: the weekly GRANT line settles absolute vs sliding (no Keychain read).
+                python3 scripts/test/grant-age-test.py
                 # The success ping: notifies with counts, without SUMMARY, never on a dry run, never fails.
                 bash scripts/test/weekly-notify-test.sh
                 # claude.ai's 403 (subscription access disabled) fails loudly: non-zero, a named

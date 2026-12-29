@@ -81,7 +81,7 @@ fail() { # fail <exit-code> <stage> <message>
 # prints "RESULT: FAIL connector" and this ONE fixed line is the /fail reason. No double quotes:
 # fail() puts it inside an osascript string. The backticks are literal text, not a substitution.
 # shellcheck disable=SC2016
-KWS_HEADLESS_FIX='Kattakath Workspace portal (kws-headless) absent or its grant expired: run `claude mcp login kws-headless` in the agentic-jobseek dir (the portal grant lasts 336 h)'
+KWS_HEADLESS_FIX='Kattakath Workspace portal (kws-headless) absent or its grant expired: run scripts/kws-login.sh in the agentic-jobseek dir (claude mcp login kws-headless, then it records the time; the portal grant lasts 336 h)'
 
 # --- 1. preflight: every hard dependency, before any agent starts ---
 [ -n "${JOBSEEK_DRIVE_DIR:-}" ] && [ -d "$JOBSEEK_DRIVE_DIR/applications" ] ||
@@ -162,6 +162,11 @@ fi
 [ $rc -eq 0 ] || fail 2 run "claude -p exited $rc"
 tokens="$(printf '%s\n' "$out" | grep -E '^TOKENS: ' | tail -1)"
 echo "$(date -u +%FT%TZ) ${tokens:-TOKENS: not reported}" >>"$log"
+# ADR-0009 § 6's open assumption (is the 336 h grant absolute?), settled by evidence each run:
+# the login time scripts/kws-login.sh records, and this run's connector outcome. Never fails.
+conn=ok
+[ "$result" = "RESULT: FAIL connector" ] && conn=fail
+echo "$(date -u +%FT%TZ) $(python3 -I scripts/grant-age.py "$log_dir/kws-headless-login" "$conn" 2>&1)" >>"$log"
 case "$result" in
 "RESULT: OK") ;;
 "RESULT: FAIL connector") fail 1 connector "$KWS_HEADLESS_FIX" ;;
