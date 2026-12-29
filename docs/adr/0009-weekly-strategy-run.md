@@ -163,4 +163,7 @@ That the 336 h grant is absolute, not sliding. The Cloudflare docs do not say. M
 **Watched in code, not by a date:** `scripts/kws-login.sh` signs in and records the login time.
 Then every weekly run logs one `GRANT:` line (`scripts/grant-age.py`) with the grant's age and
 the connector's outcome. The first run past 336 h settles it: `SLIDING` (still works),
-`ABSOLUTE` (fails) or `SHORTER` (failed earlier).
+`ABSOLUTE` (fails) or `SHORTER` (failed earlier). The current grant's record was seeded
+2026-12-29 as `2026-12-21T00:00:00Z` (the measured date; the hour is unknown), so its ages run up
+to 24 h high. A verdict within 24 h of 336 h is provisional until the next record, which
+`kws-login.sh` writes with an exact time.
