@@ -3,6 +3,12 @@ name: auto-merge
 # Thin caller. The logic, and why it needs an App token rather than GITHUB_TOKEN, lives in
 # kattakath/.github/.github/workflows/auto-merge.yml. Arming means "merge (or queue) once
 # `gate` is green", so open work in progress as a DRAFT.
+#
+# Scope (v1.2.2): this caller arms only the operator's PRs (user.id == vars.OPERATOR_ID). Bot PRs
+# are armed on purpose by two other callers, and still merge only once `gate` is green (the
+# fleet's PR exception: a bot author keeps auto-merge):
+#   - arm-dependabot.yml: Dependabot PRs, on a schedule;
+#   - update-flake-lock.yml: the weekly `nix flake update` PR, armed by its `land` step.
 
 on:
   pull_request:
