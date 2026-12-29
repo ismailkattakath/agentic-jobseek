@@ -2,9 +2,17 @@
 
 ## Status
 
-Trial done. **The ATS jobs index is wired into the weekly sourcer** (operator yes, 2026-11-29; `.claude/agents/sourcer.md` step 2c, build 1.0.20, maxJobs 300, a HARD $1/week cap enforced in
-code by `scripts/ats-index-call.py`, which refuses a projected max over $1 and sets Apify's
-`maxTotalChargeUsd`; tested with a cap-ignoring mutant). Glassdoor is rejected; LinkedIn search stays opt-in per role.
+Trial done. Glassdoor is rejected; LinkedIn search stays opt-in per role.
+
+**Superseded in part, 2026-12-29 (operator, by click-to-select; fleet row d3b-01):** the ATS jobs
+index no longer runs through the claude.ai connector or `scripts/ats-index-call.py` (retired). It is
+the nix-apify profile `actors/ats-jobs-index.toml`, pulled each Thursday by
+`scripts/career-sites-pull.py --source ats-jobs-index` under the ONE `harness.toml` budget and ledger
+it shares with career sites (ADR-0013 § Amendment). **The build and prices now have one home: the lock,
+`actors/ats-jobs-index.lock.json`**, which `jobseek-apify profile check` re-reads for drift. The § 1
+table below is the dated 2026-11-29 measurement, kept as history. On 2026-12-29 the live Actor was
+build 1.0.22 at $0.005 a job (price tier MAX), so the operator kept the $1.00 cap and cut the run to
+199 jobs ($0.99505 projected).
 
 ## Context
 

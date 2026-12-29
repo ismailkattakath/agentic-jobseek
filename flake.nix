@@ -275,9 +275,9 @@
                 python3 scripts/test/watchlist-feed-test.py
                 # Job Bank sweep: fabricated search pages, no network; verified-flag, location and facet guards.
                 python3 scripts/test/jobbank-feed-test.py
-                # The ATS index's hard $1/week cap, enforced in code (no network, no spend).
-                python3 scripts/test/ats-index-call-test.py
-                # The weekly career-site pull: stub CLI, start date, recovery, repeats (docs/adr/0013).
+                # The weekly Apify pull, both sources (career sites + ATS index) under ONE ledger:
+                # stub CLI, start date, recovery, repeats (docs/adr/0013). nix-apify's own checks
+                # (profiles-valid) cover the caps and the ledger ceiling.
                 python3 scripts/test/career-sites-pull-test.py
                 # The routine's read-only environment drift check (synthetic env and venv).
                 python3 scripts/test/env-drift-test.py

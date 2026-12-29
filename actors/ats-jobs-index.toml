@@ -1,0 +1,42 @@
+# The ATS jobs index (Greenhouse, Lever, Ashby, ... boards), pulled once a week by
+# scripts/career-sites-pull.py beside the career-site profile, under the ONE harness.toml budget
+# and ledger (docs/adr/0010, docs/adr/0013 § Amendment). Target countries are a knob read from Drive
+# (discovery/ats-jobs-index/search.json), never written here; the keywords below are the
+# lane's generic terms. Prices locked 2026-12-29 (actors/ats-jobs-index.lock.json): $0.005 a job
+# + $0.00005 a start, so 199 jobs = $0.99505, under the $1.00 per-run cap (operator, 2026-12-29).
+actor  = "jtpalms/ats-jobs-index"
+build  = "1.0.22"
+record = "job.v1"
+
+[cost]
+cap_usd_per_run = 1.00
+events = { "job" = "job" }
+
+[input.defaults]
+timeRange = "7d"
+postedWithinDays = 7
+includeDescription = false
+seniority = ["staff-principal"]
+keywords = ["ai", "ml", "machine learning", "llm*", "genai", "generative", "agentic", "agent*", "inference"]
+maxJobs = 199
+
+[input.aliases]
+countries = "countries"
+limit = "maxJobs"
+
+[input]
+require_any = ["countries"]
+
+# job.v1: no description text, by design. The index has no row id: the job URL is the id.
+[map]
+id              = "jobUrl|str"
+title           = "title"
+company         = "companyName"
+url             = "jobUrl"
+locations       = "location|list"
+employment_type = "employmentType|list"
+experience      = "seniority"
+salary_min      = "salaryYearlyMin|float"
+posted          = "postedAt|iso8601"
+indexed         = "firstSeenAt|iso8601"
+source          = "ats"

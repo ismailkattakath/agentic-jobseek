@@ -64,4 +64,22 @@ A plain weekly script, no Claude in the fetch, run by its own launchd job on **T
 
 - **Weakest assumption:** 20 rows cover a week. Each weekly file's `truncated` measures it.
 - **Known cost:** a repeat is still billed ($0.012); the Actor cannot remove it.
-- The ATS index (ADR-0010) and its $1/week cap are unchanged.
+- The ATS index (ADR-0010) and its $1/week cap were unchanged at first; see § Amendment.
+
+## Amendment — 2026-12-29: the ATS index joins this pull (one ledger, one ceiling)
+
+The operator reversed "unchanged" by click-to-select (fleet row d3b-01). Two caps, each blind to
+the other's spend, enforced no single weekly Apify total.
+
+- **One ledger.** The ATS index is the profile `actors/ats-jobs-index.toml` (build 1.0.22, $1.00 a
+  run, 199 jobs). `scripts/career-sites-pull.py --source ats-jobs-index` pulls it into
+  `discovery/ats-jobs-index/<date>.json`. Both sources keep nix-apify state in
+  `discovery/career-sites/apify-state`, so the same ledger sees both.
+- **One ceiling.** `harness.toml` `[budget] weekly_usd = 1.25` (the two approved caps summed) and
+  `monthly_usd = 6.25`.
+- **Retired:** `scripts/ats-index-call.py`, its test, and the sourcer's connector call (step 2c
+  now reads the file).
+- **Rejected:** the sourcer calling `jobseek-apify` itself, which keeps a paid call inside an
+  unattended Claude run.
+- **Weakest assumption:** that nix-config's Thursday job runs both sources. Until it does, no ATS
+  rows arrive. The connector path returned nothing headless anyway ($0 on 2026-12-22 and 2026-12-28).

@@ -21,21 +21,16 @@ maxTurns: 80
    the role folders.
    Merge its rows (board `<ats>:<token>`) with the jobspy rows. Report any `FAILED board` line.
    `smoke` runs it too: it is one HTTP call per company.
-2c. **ATS jobs index (Apify, paid; operator: a HARD $1/week cap, 2026-11-29, ADR-0010).**
-   - Build the call with code, never by hand: `python3 -I scripts/ats-index-call.py --country <CC> ...`,
-     one `--country` (ISO alpha-2) per target country in `profile.md` (`--max-jobs 30` in `smoke`). Exit 1 means the projected cost is over the cap: do NOT call
-     the Actor, and report "ATS index: refused by the cost cap".
-   - On exit 0, pass its JSON `actor`, `input` and `callOptions` unchanged to the claude.ai Apify
-     connector's `call-actor`. `callOptions.maxTotalChargeUsd` makes Apify's server enforce the cap
-     as well.
-   - One call per run, never a retry.
-   - Merge its rows (board `ats-index`) through the same de-duplication and deal-breakers.
-   - Read the run's `usageTotalUsd` (Apify API resource `actor-runs/<runId>`). Report it as
-     `apify_usd`, together with the count of its rows that were NEW (not found by jobspy or the
-     watchlist). ADR-0010's 4-week re-measure needs both.
-   - If the connector is absent or the run fails, say "ATS index: FAILED (<reason>)" and continue.
-     It never fails the stage.
-   - Never change the build, the prices or the cap: those are the operator's decision (ADR-0010 § 1).
+2c. **ATS jobs index (read a file, never call; docs/adr/0010, docs/adr/0013 § Amendment).** The
+   Thursday job, `scripts/career-sites-pull.py --source ats-jobs-index`, already pulled it under
+   nix-apify's ONE ledger and weekly ceiling (`harness.toml`, `actors/ats-jobs-index.toml`).
+   - Read the newest `DRIVE/discovery/ats-jobs-index/<YYYY-MM-DD>.json` exactly as step 2f reads
+     the career-sites file (same fields, same ABSENT / STALE / FAILED rules), board
+     `ats-index:<source>`.
+   - Report one line: `ATS index: <N> new, $<charged_usd>` (or `$unsettled (capped at $<cap>)`,
+     `<cap>` from `cost.cap_usd_per_run` in `actors/ats-jobs-index.toml`), with the count of its
+     rows that were NEW (not found by jobspy or the watchlist). ADR-0010's re-measure needs both.
+   - Never call the Actor or `jobseek-apify`, never re-run the script, and never fail the stage.
 2d. **Job Bank (jobbank.gc.ca, free, docs/adr/0011):**
    `python3 -I scripts/jobbank-feed.py --noc <code> ... --location <postal code or place> --radius <km> --applications "DRIVE/applications"`,
    with the NOC codes, location and radius from the Job Bank section of `DRIVE/discovery/searches.md`

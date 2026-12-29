@@ -36,7 +36,8 @@ import json, os, sys
 from pathlib import Path
 args = sys.argv[1:]
 with open(os.environ["STUB_LOG"], "a") as f:
-    f.write(json.dumps({"argv": args, "token": os.environ.get("STUB_TOKEN") == "1"}) + "\n")
+    f.write(json.dumps({"argv": args, "token": os.environ.get("STUB_TOKEN") == "1",
+                        "state": os.environ.get("JOBSEEK_APIFY_STATE")}) + "\n")
 sc_path = Path(os.environ["STUB_SCENARIO"])
 sc = json.loads(sc_path.read_text())
 if args[0] == "plan":
@@ -516,6 +517,81 @@ e.set(refresh=[])
 checks["--rehearse after the date only rehearses"] = e.run(
     at("2027-02-04T07:00:00"), argv=["--rehearse"]
 ) == 0 and all("refresh" not in x for x in verbs(e.calls()))
+
+# --- the second source: the ATS index under the SAME ledger (fleet row d3b-01) ---
+ATS = {"countries": ["XX"]}
+
+
+def ats_env(search=ATS):
+    e = Env()
+    ats = e.drive / "discovery" / "ats-jobs-index"
+    ats.mkdir(parents=True)
+    if search is not None:
+        (ats / "search.json").write_text(json.dumps(search))
+    return e, ats
+
+
+e, ats = ats_env()
+e.set()
+rc = e.run(at("2027-01-01T07:00:00"), argv=["--source", "ats-jobs-index"])
+checks["ats: rehearse plans + checks ats-jobs-index with its countries knob"] = (
+    rc == 0
+    and verbs(e.calls())
+    == ["plan ats-jobs-index --json", "profile check ats-jobs-index"]
+    and 'countries=["XX"]' in e.calls()[0]["argv"]
+)
+e, ats = ats_env(search=None)
+checks["ats: search.json missing -> exit 1, no call"] = (
+    e.run(at("2027-01-01T07:00:00"), argv=["--source", "ats-jobs-index"]) == 1
+    and e.calls() == []
+)
+e, ats = ats_env(search={"countries": ["XX"], "titles": ["x"]})
+checks["ats: a career-sites key (titles) is unknown here -> exit 1"] = (
+    e.run(at("2027-01-01T07:00:00"), argv=["--source", "ats-jobs-index"]) == 1
+)
+e, ats = ats_env(search={"countries": []})
+checks["ats: empty countries -> exit 1"] = (
+    e.run(at("2027-01-01T07:00:00"), argv=["--source", "ats-jobs-index"]) == 1
+)
+# One ledger: with no override, BOTH sources hand nix-apify the career-sites state dir.
+e, ats = ats_env()
+e.set()
+for k in ("JOBSEEK_APIFY_STATE", "JOBSEEK_APIFY_DATA"):
+    e.env.pop(k)
+e.run(at("2027-01-01T07:00:00"))
+e.run(at("2027-01-01T07:00:00"), argv=["--source", "ats-jobs-index"])
+states = {c["state"] for c in e.calls()}
+checks["one ledger: both sources use discovery/career-sites/apify-state"] = states == {
+    str(e.drive / "discovery" / "career-sites" / "apify-state")
+}
+e, ats = ats_env()
+e.set(
+    refresh=[
+        {
+            "rc": 0,
+            "run_id": "r1",
+            "fetched": 1,
+            "records": [job(1)],
+            "finishedAt": "2027-01-14T07:00:00Z",
+        }
+    ]
+)
+rc = e.run(at("2027-01-14T07:00:00"), argv=["--source", "ats-jobs-index"])
+saved = ats / "2027-01-14.json"
+checks[
+    "ats: after the date, refresh ats-jobs-index; file lands in discovery/ats-jobs-index"
+] = (
+    rc == 0
+    and verbs(e.calls()) == ["refresh ats-jobs-index --fresh --json"]
+    and 'countries=["XX"]' in e.calls()[0]["argv"]
+    and saved.exists()
+    and not (e.out / "2027-01-14.json").exists()
+)
+e, ats = ats_env()
+e.set(refresh=[{"rc": 3}, {"rc": 3}])
+checks["ats: the shared ceiling refuses (3) -> exit 3"] = (
+    e.run(at("2027-01-14T07:00:00"), argv=["--source", "ats-jobs-index"]) == 3
+)
 
 for k, ok in checks.items():
     print(f"{'ok  ' if ok else 'FAIL'} {k}")

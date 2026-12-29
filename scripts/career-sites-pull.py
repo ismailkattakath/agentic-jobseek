@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""The weekly career-site pull: one capped Actor run through nix-apify, one weekly file in Drive.
+"""The weekly Apify pull: one capped Actor run per source through nix-apify, one weekly file each.
 
-Usage: scripts/career-sites-pull.py [--rehearse]
+Usage: scripts/career-sites-pull.py [--source career-sites|ats-jobs-index] [--rehearse]
 
   No Claude in the fetch. Every Apify call, cap and ledger line belongs to nix-apify (the
   `jobseek-apify` CLI, harness.toml); this script only chooses the call, then de-duplicates and
-  writes $JOBSEEK_DRIVE_DIR/discovery/career-sites/<UTC date>.json (docs/adr/0013).
-  Search terms, locations and levels come from Drive (discovery/career-sites/search.json).
+  writes $JOBSEEK_DRIVE_DIR/discovery/<source>/<UTC date>.json (docs/adr/0013).
+  The search knobs come from Drive (discovery/<source>/search.json). Both sources share ONE
+  nix-apify ledger (discovery/career-sites/apify-state), so harness.toml's weekly ceiling covers
+  their combined spend (docs/adr/0013 § Amendment, fleet row d3b-01). Run it once per source.
   It sources <repo>/.envrc.local itself, as weekly-strategy.sh does: launchd passes no environment.
 
   Before NOT_BEFORE (UTC date) it only rehearses: an offline `plan` and a read-only
@@ -31,7 +33,6 @@ from pathlib import Path
 
 UTC = timezone.utc  # datetime.UTC needs Python 3.11; launchd may run the system python3
 NOT_BEFORE = date(2027, 1, 7)
-SLUG = "career-sites"
 TOKEN_ITEM = "apify:api.apify.com:token"
 REPO = Path(__file__).resolve().parent.parent
 # search.json key -> knob (harness.toml [input] knobs). JSON-encoded on the command line: nix-apify
@@ -46,6 +47,26 @@ KNOBS = (
 )
 REQUIRED = ("titles", "locations")
 DEFAULT_LIMIT = 20
+
+
+class Source:
+    """One nix-apify profile: its slug (= its Drive folder), its search keys and its default limit."""
+
+    def __init__(self, slug: str, knobs: tuple, required: tuple, default_limit: int):
+        self.slug, self.knobs, self.required = slug, knobs, required
+        self.default_limit = default_limit
+
+
+SOURCES = {
+    "career-sites": Source("career-sites", KNOBS, REQUIRED, DEFAULT_LIMIT),
+    # actors/ats-jobs-index.toml: 199 jobs fit its $1.00 per-run cap (operator, 2026-12-29)
+    "ats-jobs-index": Source(
+        "ats-jobs-index", ("countries", "limit"), ("countries",), 199
+    ),
+}
+# The ONE ledger and data root for every source: a second state dir would be a second ledger,
+# and the shared weekly ceiling would no longer see both profiles' spend.
+LEDGER_DIR = "career-sites"
 WEEKLY_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})\.json$")
 LEGAL = {
     "inc",
@@ -114,7 +135,7 @@ def repeat_key(job: dict) -> tuple[str, str]:
     return company_key(job), norm(job.get("title"))
 
 
-def load_search(path: Path) -> dict:
+def load_search(path: Path, src: Source) -> dict:
     try:
         search = json.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
@@ -125,21 +146,21 @@ def load_search(path: Path) -> dict:
         ) from None
     if not isinstance(search, dict):
         raise Fail(PREFLIGHT, "search", f"{path.name} is not an object")
-    unknown = sorted(set(search) - set(KNOBS))
+    unknown = sorted(set(search) - set(src.knobs))
     if unknown:
         raise Fail(
             PREFLIGHT, "search", f"{path.name}: unknown keys {', '.join(unknown)}"
         )
-    missing = [k for k in REQUIRED if not search.get(k)]
+    missing = [k for k in src.required if not search.get(k)]
     if missing:
         raise Fail(PREFLIGHT, "search", f"{path.name}: empty {', '.join(missing)}")
     return search
 
 
-def knob_args(search: dict) -> list[str]:
+def knob_args(search: dict, src: Source) -> list[str]:
     """The one `--in` list both the rehearsal's plan and the pull's refresh send."""
     args: list[str] = []
-    for k in KNOBS:
+    for k in src.knobs:
         if k in search:
             args += ["--in", f"{k}={json.dumps(search[k], separators=(',', ':'))}"]
     return args
@@ -251,16 +272,16 @@ def parse_json(stdout: str, stage: str) -> dict:
         raise Fail(PULL, stage, "jobseek-apify printed no JSON summary") from None
 
 
-def rehearse(cli: Cli, search: dict) -> int:
-    rc, out = cli(["plan", SLUG, *knob_args(search), "--json"], token=False)
+def rehearse(cli: Cli, search: dict, src: Source) -> int:
+    rc, out = cli(["plan", src.slug, *knob_args(search, src), "--json"], token=False)
     if rc != 0:
         raise cli_fail("rehearse", rc, "plan")
     plan = parse_json(out, "rehearse")
-    rc, _ = cli(["profile", "check", SLUG], token=True)
+    rc, _ = cli(["profile", "check", src.slug], token=True)
     if rc != 0:
         raise cli_fail("rehearse", rc, "profile check")
     print(
-        f"rehearsed: plan {plan.get('plan_hash')} limit {plan.get('limit')} "
+        f"rehearsed {src.slug}: plan {plan.get('plan_hash')} limit {plan.get('limit')} "
         f"projected ${plan.get('projected_usd')} cap ${plan.get('cap_usd')}; profile check ok; nothing paid"
     )
     return OK
@@ -282,8 +303,8 @@ def finished_in_week(summary: dict, today: date) -> bool:
     return week_of(when) == week_of(today)
 
 
-def pull(cli: Cli, search: dict, out_dir: Path, today: date) -> int:
-    base = ["refresh", SLUG, *knob_args(search)]
+def pull(cli: Cli, search: dict, out_dir: Path, today: date, src: Source) -> int:
+    base = ["refresh", src.slug, *knob_args(search, src)]
     rc, out = cli([*base, "--fresh", "--json"], token=True)
     if rc == 3:
         # refused by a cap: maybe this week's run already paid and saving failed. Recover it, free.
@@ -318,7 +339,7 @@ def pull(cli: Cli, search: dict, out_dir: Path, today: date) -> int:
         )
     ids, keys = seen_before(earlier_weekly(out_dir, today))
     kept, dropped = dedupe(jobs, ids, keys)
-    limit = int(search.get("limit", DEFAULT_LIMIT))
+    limit = int(search.get("limit", src.default_limit))
     doc = {
         "date": today.isoformat(),
         "run_id": summary.get("run_id"),
@@ -355,7 +376,13 @@ def run(
     envrc: Path | None = REPO / ".envrc.local",
 ) -> int:
     ap = argparse.ArgumentParser(
-        description="The weekly career-site pull (docs/adr/0013)."
+        description="The weekly Apify pull, one source per run (docs/adr/0013)."
+    )
+    ap.add_argument(
+        "--source",
+        choices=sorted(SOURCES),
+        default="career-sites",
+        help="which nix-apify profile to pull (default career-sites)",
     )
     ap.add_argument(
         "--rehearse",
@@ -369,16 +396,19 @@ def run(
     drive = os.environ.get("JOBSEEK_DRIVE_DIR")
     if not drive:
         raise Fail(PREFLIGHT, "env", "JOBSEEK_DRIVE_DIR is unset")
-    out_dir = Path(drive) / "discovery" / "career-sites"
-    if not out_dir.is_dir():
-        raise Fail(
-            PREFLIGHT,
-            "drive",
-            "discovery/career-sites is not reachable (Drive not mounted?)",
-        )
-    os.environ.setdefault("JOBSEEK_APIFY_DATA", str(out_dir / "apify"))
-    os.environ.setdefault("JOBSEEK_APIFY_STATE", str(out_dir / "apify-state"))
-    search = load_search(out_dir / "search.json")
+    src = SOURCES[args.source]
+    out_dir = Path(drive) / "discovery" / src.slug
+    ledger_dir = Path(drive) / "discovery" / LEDGER_DIR
+    for d in {out_dir, ledger_dir}:
+        if not d.is_dir():
+            raise Fail(
+                PREFLIGHT,
+                "drive",
+                f"discovery/{d.name} is not reachable (Drive not mounted?)",
+            )
+    os.environ.setdefault("JOBSEEK_APIFY_DATA", str(ledger_dir / "apify"))
+    os.environ.setdefault("JOBSEEK_APIFY_STATE", str(ledger_dir / "apify-state"))
+    search = load_search(out_dir / "search.json", src)
 
     cli = Cli(
         cli_prefix
@@ -392,11 +422,11 @@ def run(
     moment = now().astimezone(UTC)
     today = moment.date()
     if args.rehearse or today < NOT_BEFORE:
-        return rehearse(cli, search)
+        return rehearse(cli, search, src)
     if (done := saved_this_week(out_dir, today)) is not None:
         print(f"already saved this ISO week: {done.name}; nothing to do")
         return OK
-    return pull(cli, search, out_dir, today)
+    return pull(cli, search, out_dir, today, src)
 
 
 def main(argv: list[str] | None = None, **kw) -> int:
