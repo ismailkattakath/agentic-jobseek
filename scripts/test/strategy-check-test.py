@@ -77,6 +77,18 @@ def main():
         f"unknown doc_id {UNKNOWN}",
     )
     expect(
+        "a pending id cited as doc_id=<uuid> still fails",
+        f"{row} doc_id={PENDING} https://example.com/1 |\n",
+        1,
+        f"pending doc_id {PENDING}",
+    )
+    expect(
+        "an unknown id cited as evidence/<uuid> still fails",
+        f"{row} evidence/{UNKNOWN} https://example.com/1 |\n",
+        1,
+        f"unknown doc_id {UNKNOWN}",
+    )
+    expect(
         "a pending doc_id still fails",
         f"{row} {PENDING} https://example.com/1 |\n",
         1,

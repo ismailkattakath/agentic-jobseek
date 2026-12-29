@@ -22,16 +22,16 @@ from pathlib import Path
 UUID = re.compile(r"\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b")
 URL = re.compile(r"https?://[^\s)|>]+")
 # A UUID inside a posting link (an ATS job id: jobs.lever.co/<co>/<uuid>) is not a citation.
-# The 2026-12-28 weekly run failed its gate on three of these. Strip URLs, and any
-# scheme-less path segment, before matching doc_ids.
-IN_PATH = re.compile(
-    r"(?<=[/=])[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-)
+# The 2026-12-28 weekly run failed its gate on three of these. Strip URLs, and scheme-less
+# links (a dotted host, then a path), before matching doc_ids. Only a LINK is stripped: a
+# citation written `doc_id=<uuid>` or `evidence/<uuid>` is still checked, so a pending or
+# unknown id cannot slip through in that form.
+HOST_PATH = re.compile(r"\b[a-z0-9-]+(?:\.[a-z0-9-]+)+/[^\s)|>]*", re.I)
 
 
 def cited_ids(text: str) -> set[str]:
-    """doc_ids cited in text: every UUID outside a URL or a path segment."""
-    return set(UUID.findall(IN_PATH.sub(" ", URL.sub(" ", text))))
+    """doc_ids cited in text: every UUID outside a URL or a scheme-less link."""
+    return set(UUID.findall(HOST_PATH.sub(" ", URL.sub(" ", text))))
 
 
 RULING = re.compile(r"\b(fixed|rebutted|open)\b", re.I)
