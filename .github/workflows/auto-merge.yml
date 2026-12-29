@@ -4,7 +4,7 @@ name: auto-merge
 # kattakath/.github/.github/workflows/auto-merge.yml. Arming means "merge (or queue) once
 # `gate` is green", so open work in progress as a DRAFT.
 #
-# Scope (v1.2.2): this caller arms only the operator's PRs (user.id == vars.OPERATOR_ID). Bot PRs
+# Scope (since v1.2.2): this caller arms only the operator's PRs (user.id == vars.OPERATOR_ID). Bot PRs
 # are armed on purpose by two other callers, and still merge only once `gate` is green (the
 # fleet's PR exception: a bot author keeps auto-merge):
 #   - arm-dependabot.yml: Dependabot PRs, on a schedule;
@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   arm:
-    uses: kattakath/.github/.github/workflows/auto-merge.yml@4cc50a31fb54f0a73da2358e90730d3310450446 # v1.2.2
+    uses: kattakath/.github/.github/workflows/auto-merge.yml@4315d7c61eaa3a76a45a46854f47cd4b642169af # v1.3.1
     with:
       client-id: ${{ vars.CI_BOT_CLIENT_ID }}
     secrets:
