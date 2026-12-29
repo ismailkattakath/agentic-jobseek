@@ -24,7 +24,7 @@ permissions:
 
 jobs:
   arm:
-    uses: kattakath/.github/.github/workflows/auto-merge.yml@4315d7c61eaa3a76a45a46854f47cd4b642169af # v1.3.1
+    uses: kattakath/.github/.github/workflows/auto-merge.yml@72ee7b2a4568ec6f409ccdd836cb66edbf96dead # v1.4.0
     with:
       client-id: ${{ vars.CI_BOT_CLIENT_ID }}
     secrets:
