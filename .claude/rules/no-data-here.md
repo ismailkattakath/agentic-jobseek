@@ -2,9 +2,9 @@
 
 Neither this repo nor its siblings (`agentic-nomad`, `agentic-ledger`) ever holds data.
 
-**The test:** would this line read the same for a different person? Yes → procedure, it may
-live here. No → data, it goes to its ONE home under `$JOBSEEK_DRIVE_DIR`
-(`CLAUDE.md` § Where the data lives), never to a repo file.
+The rule and its test are the global `CLAUDE.md` § No data. This file adds only this repo's
+homes: a fact goes to its ONE home under `$JOBSEEK_DRIVE_DIR` (`CLAUDE.md` § Where the data
+lives), never to a repo file.
 
 | Fact | Its one home |
 |---|---|
