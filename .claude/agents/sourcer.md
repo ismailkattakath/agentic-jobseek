@@ -85,8 +85,10 @@ maxTurns: 80
    - Apply the usual role-folder match (step 4) and deal-breakers (step 5). The file already dropped
      repeats of earlier weekly files; do not drop a row only because an earlier week listed it.
    - Report one line: `Career sites: <N> new, $<charged_usd>`. When `charge_unsettled` is true
-     write `$unsettled (capped at 0.25)` instead of a figure. Append `TRUNCATED` when `truncated`
-     is true (20 raw rows hit the limit, so older matches were cut off).
+     write `$unsettled (capped at $<cap>)` instead of a figure, where `<cap>` is
+     `cost.cap_usd_per_run` in `actors/career-sites.toml` (its one home; never a number from
+     memory). Append `TRUNCATED` when `truncated` is true (the raw rows hit the run's `limit`, so
+     older matches were cut off).
    - No dated file: `Career sites: ABSENT`. Its date is more than 7 days before today:
      `Career sites: STALE (<date>)`, and still use its rows. A file that does not parse:
      `Career sites: FAILED (unreadable)`.
