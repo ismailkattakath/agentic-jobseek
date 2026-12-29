@@ -1,5 +1,14 @@
 # Career-Site Pull Implementation Plan
 
+> **Status: EXECUTED 2026-12-28.** This plan is a record, so its unticked boxes are not open work.
+> - Task 1: kattakath/nix-apify 3baf9ea.
+> - Task 2: 70e85a1.
+> - Task 3: 52a9778, then the fixes 99cfd7e and 9a056d2.
+> - Task 4: kattakath/nix-config 99c6ab6 (`modules/home/jobseek-career-sites.nix`, heartbeat
+>   `jobseek-career-sites`).
+> - Later: fe5dd87 added the ATS index as a second source under the same ledger (ADR-0013
+>   § Amendment). The caps below are the plan's originals; `harness.toml` holds the current ones.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
 **Goal:** a weekly, Claude-free pull of career-site jobs into Drive, at most $0.25 a week, nothing paid before 2027-01-07.
