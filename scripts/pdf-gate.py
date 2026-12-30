@@ -69,7 +69,7 @@ def resume_markers(resume_path):
 
 
 def is_resume_pdf(pdf, resume_path):
-    """The résumé PDF is named <FullNameNoSpaces>-<Role>.pdf (render.sh)."""
+    """The résumé PDF is named <FullNameNoSpaces>-Resume-<Role>.pdf (render.sh; before 2026-12-30, <FullNameNoSpaces>-<Role>.pdf)."""
     try:
         name = (
             json.load(open(resume_path, encoding="utf-8"))

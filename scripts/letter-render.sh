@@ -32,6 +32,8 @@ command -v typst >/dev/null 2>&1 || {
 }
 
 here="$(cd "$(dirname "$0")" && pwd)"
+# The greeting reads naturally or nothing renders (operator, 2026-12-30): scripts/salutation-check.py.
+python3 -I "$here/salutation-check.py" "$letter" >&2
 theme="$(cd "$here/../theme" && pwd)"
 # Name and markers from the sources, in one place (letter-markers in python, stdlib only).
 read -r stem < <(python3 -I -c 'import json,re,sys; print(re.sub(r"\s+","",json.load(open(sys.argv[1]))["basics"]["name"]))' "$folder/resume.json")

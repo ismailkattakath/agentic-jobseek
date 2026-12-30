@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # render.sh <application-folder> [role-title]
 # Validate + render an application's resume.json with the own theme, gate it, and name the PDF
-#   <FullNameInPascalCase>-<RoleTitleInPascalCase>.pdf   (e.g. JaneDoe-StaffEngineer.pdf)
+#   <FullNameInPascalCase>-Resume-<RoleTitleInPascalCase>.pdf   (e.g. JaneDoe-Resume-StaffEngineer.pdf;
+#   the letter is <Name>-CoverLetter-<Role>.pdf, operator 2026-12-30)
 # FullName comes from basics.name in the folder's resume.json; RoleTitle from [role-title]
 # (defaults to the folder's basename). Enforces the repo's submitted-PDF naming convention.
 set -euo pipefail
@@ -55,7 +56,7 @@ role="$(pascal "$role_raw")"
   echo "error: empty name/role after PascalCasing" >&2
   exit 1
 }
-out="$dir/$full-$role.pdf"
+out="$dir/$full-Resume-$role.pdf"
 
 # Validate before rendering; then the locked facts (names, titles, dates, links, education) must
 # equal the live master's.

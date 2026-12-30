@@ -265,6 +265,8 @@
                 python3 scripts/test/pdf-gate-test.py
                 # The cover-letter route: letter-render.sh + sidecar, gate passes, a swap fails, résumé pick.
                 python3 scripts/test/letter-route-test.py
+                # The greeting rule: "Dear Hiring Manager," by default, never a team or "To Whom".
+                python3 scripts/test/salutation-check-test.py
                 # The label gate: a headline that would wrap to a second line fails the render.
                 python3 scripts/test/label-fit-test.py
                 # The Doc route on house-style's own scripts (scripts/house-style-dir resolves them;

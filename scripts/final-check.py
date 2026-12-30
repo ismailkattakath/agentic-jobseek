@@ -2,7 +2,7 @@
 """final-check.py <application-folder> [--max-pages N]
 
 Deterministic pre-submission gate for a rendered application. Reads the
-folder's resume.json and its submitted PDF (<FullName>-<Role>.pdf) and checks
+folder's resume.json and its submitted PDF (<FullName>-Resume-<Role>.pdf) and checks
 what an applicant-tracking system (ATS) does first: flatten the PDF to text,
 find the name, contacts, section headings and one date per role.
 
@@ -66,6 +66,16 @@ PLACEHOLDER = re.compile(
     r"\[[^\[\]\n]{0,60}\?\]?|\bTODO\b|\bTBD\b|\bXX+\b|lorem ipsum", re.I
 )
 ZERO_WIDTH = re.compile("[​‌‍⁠﻿]")
+
+
+def load_module(name, filename):
+    spec = importlib.util.spec_from_file_location(
+        name, os.path.join(os.path.dirname(os.path.abspath(__file__)), filename)
+    )
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def run(cmd):
@@ -160,6 +170,18 @@ def main():
     spec.loader.exec_module(gate)
     for gpdf, ok, check, detail in gate.check_folder(folder):
         add(ok, f"ats-safe-pdf {check}", f"{os.path.basename(gpdf)}: {detail}")
+
+    # The cover letter's greeting (operator, 2026-12-30): line 2 of each letter sidecar is the
+    # salutation, written from the letter JSON by letter-markers.py.
+    sal = load_module("salutation_check", "salutation-check.py")
+    for side in sorted(glob.glob(os.path.join(folder, "*.pdf.markers"))):
+        mlines = open(side, encoding="utf-8").read().splitlines()
+        ok, why = sal.check(mlines[1] if len(mlines) > 1 else "")
+        add(
+            ok,
+            "letter salutation",
+            f"{os.path.basename(side)[: -len('.markers')]}: {why}",
+        )
 
     print(f"final-check: {pdf}")
     for level, check, detail in results:

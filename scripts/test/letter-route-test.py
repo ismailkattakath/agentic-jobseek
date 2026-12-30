@@ -25,7 +25,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SAMPLE = os.path.join(ROOT, "theme", "test", "sample.resume.json")
 LETTER = {
-    "salutation": "Dear Acme Corp Hiring Team,",
+    "salutation": "Dear Hiring Manager,",
     "paragraphs": [
         {"text": "I am applying for the Staff Engineer role on the platform team."},
         {
@@ -62,7 +62,7 @@ def main():
         shutil.copy(SAMPLE, os.path.join(d, "resume.json"))
         name = json.load(open(SAMPLE))["basics"]["name"]
         stem = name.replace(" ", "")
-        resume_pdf = os.path.join(d, f"{stem}-StaffEngineer.pdf")
+        resume_pdf = os.path.join(d, f"{stem}-Resume-StaffEngineer.pdf")
         subprocess.run(
             [
                 "bash",

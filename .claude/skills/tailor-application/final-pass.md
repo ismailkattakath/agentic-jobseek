@@ -41,7 +41,7 @@ Give each agent the folder path. Each returns findings only; none edits files.
 
 ### 2. Recruiter + keyword match
 
-> You are a staff-level technical recruiter screening `<folder>/<Name>-<Role>.pdf`
+> You are a staff-level technical recruiter screening `<folder>/<Name>-Resume-<Role>.pdf`
 > (read it as text with `pdftotext`) against `<folder>/posting.md`. In a
 > 6–7 second scan, what do the name, title line, summary and first role tell
 > you? List the posting's hard requirements and must-have keywords, and mark

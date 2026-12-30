@@ -98,7 +98,7 @@ Lead Developer posting), with four text readers and two ATS checkers.
 - Reactive Resume's last point is its link check: visible text is the bare domain, the target
   is `https://…` — a deliberate choice.
 - Jobalytics scores the **upload filename**: "…-M3Final.pdf" cost 8 essentials points;
-  `render.sh` already names files `<Name>-<Role>.pdf`.
+  `render.sh` already names files `<Name>-<Role>.pdf` (since 2026-12-30 `<Name>-Resume-<Role>.pdf`, to match the letter; files built before keep their names).
 - **Gate:** `scripts/theme-check.py` (order + completeness + splits, two readers) runs in
   `render.sh` after every render, and `nix flake check` renders JSON Resume's public sample
   (`theme/test/sample.resume.json`, MIT, jsonresume/resume-schema 1.2.1) and requires

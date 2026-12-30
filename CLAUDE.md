@@ -123,7 +123,7 @@ scripts/evidence-dups.sh [--threshold 0.94]                 # near-duplicate pai
 scripts/retrieval-eval.py build|pool|score                  # graded retrieval test (evidence/eval/)
 scripts/evidence-metrics.py [--eval] [--dry-run]            # push store gauges (+ a retrieval-quality point) to Grafana Cloud (ADR-0007 § 5)
 scripts/tailor-merge.py <tailor.json> <resume.json>         # flexible changes + live master -> résumé; refuses locked facts
-scripts/render.sh "<folder>" "<Role Title>"                 # merge + validate + render + gate <Name>-<Role>.pdf
+scripts/render.sh "<folder>" "<Role Title>"                 # merge + validate + render + gate <Name>-Resume-<Role>.pdf
 scripts/theme-render.sh <resume.json> <out.pdf>            # theme only (add --input keywords=show)
 scripts/letter-render.sh "<folder>" <letter.json> "<Role>"  # cover-letter PDF (UA-1) + its .markers sidecar
 scripts/theme-check.py <resume.json> <pdf>                 # text-layer gate: order, completeness, splits

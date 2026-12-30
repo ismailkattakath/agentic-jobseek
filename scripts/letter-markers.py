@@ -15,7 +15,7 @@ WORDS = 4  # enough to be unique, short enough never to wrap before the marker e
 
 def markers(resume, letter):
     name = resume.get("basics", {}).get("name", "")
-    out = [name, letter.get("salutation", "Dear Hiring Team,")]
+    out = [name, letter.get("salutation", "Dear Hiring Manager,")]
     for p in letter["paragraphs"]:
         first = (p.get("lead") or p["text"]).split()
         out.append(" ".join(first[:WORDS]))

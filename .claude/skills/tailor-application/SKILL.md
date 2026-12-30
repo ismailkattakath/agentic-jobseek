@@ -4,7 +4,7 @@ description: >
   Tailor one application's résumé to its job posting, natively over JSON Resume, under the
   evidence gate. Given a role folder under $JOBSEEK_DRIVE_DIR/applications/<company>/<role>/
   (with posting.md), rewrite that folder's resume.json from the master WITHOUT fabricating
-  anything, validate, render the submitted PDF (<FullNameInPascalCase>-<RoleTitleInPascalCase>.pdf)
+  anything, validate, render the submitted PDF (<FullNameInPascalCase>-Resume-<RoleTitleInPascalCase>.pdf)
   and run the final pass. Use when asked to "tailor this application", "optimize the résumé
   for <company>/<role>", "make the ATS version", or "prep <company> <role>".
 ---
@@ -97,7 +97,7 @@ The master is the published JSON Resume at `$JOBSEEK_MASTER_URL` (read it with `
    repo's own theme (`theme/`, ADR-0005), gates the text layer (`theme-check.py`: order,
    completeness, no split words — a non-zero exit means fix before anything else), and names
    the PDF from `basics.name` + the role title, e.g. `Jane Doe` + `Staff Engineer` →
-   `JaneDoe-StaffEngineer.pdf`. Never rename it to anything with "final" in it: Jobalytics
+   `JaneDoe-Resume-StaffEngineer.pdf`. Never rename it to anything with "final" in it: Jobalytics
    scores the filename (ADR-0005 §6).
 7. **Final pass** — follow [`final-pass.md`](final-pass.md): the deterministic gate, then
    three parallel reviewers whose edits pass the same evidence gate.
@@ -113,7 +113,13 @@ The master is the published JSON Resume at `$JOBSEEK_MASTER_URL` (read it with `
      (`scripts/evidence.sh "<role theme>" --types contribution,hard_problem,unique_strength --full`),
      then the global `cover-letter-generator`, so every proof point cites real work.
      Draft it in a scratch dir. **Its first line is the candidate's name as a letterhead,
-     `# <Name>`, then the contact line** (house-style's gate requires a `# Title` line). Run
+     `# <Name>`, then the contact line** (house-style's gate requires a `# Title` line).
+     **The greeting reads naturally** (operator, 2026-12-30): `Dear Hiring Manager,` by default;
+     `Dear <Name>,` only for a person verified from the posting, a recruiter email or a confirmed
+     contact (say which in `status.md`); never a team or department ("Dear Acme Platform team,"
+     reads as generated), never "To Whom It May Concern," or "Dear Sir or Madam,".
+     `scripts/salutation-check.py` refuses those shapes; `letter-render.sh` and `final-check.py`
+     run it. Letters already submitted stay as sent. Run
      `python3 -I "$(scripts/house-style-dir)/scripts/doc_md.py" --prepare <file.md>` until it
      prints PASS. Then publish the
      prepared `<file>.doc.md`, verbatim, as a **native Google Doc** in the role folder

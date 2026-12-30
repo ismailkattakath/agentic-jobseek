@@ -20,7 +20,7 @@
 #set par(spacing: space(300))
 #v(space(400))
 
-#L.at("salutation", default: "Dear Hiring Team,")
+#L.at("salutation", default: "Dear Hiring Manager,")
 
 #for p in L.paragraphs [
   #if p.at("lead", default: none) != none [*#p.lead* ]#p.text
