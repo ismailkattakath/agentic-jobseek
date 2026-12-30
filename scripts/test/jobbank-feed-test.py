@@ -166,6 +166,69 @@ checks["gap never below Crawl-delay"] = (
     min(gaps) >= jbf.DELAY and jbf.gap(lambda: 0.0) == 5
 )
 checks["gap jittered up to 15 s"] = max(gaps) > 12 and jbf.gap(lambda: 1.0) == 15
+# Backoff: 30 s then 90 s, jittered 0.5-1.5x, never below the Crawl-delay.
+checks["backoff 30 s then 90 s, jittered"] = (
+    jbf.backoff(1, lambda: 0.5) == 30
+    and jbf.backoff(2, lambda: 0.5) == 90
+    and jbf.backoff(1, lambda: 0.0) == 15
+    and jbf.backoff(2, lambda: 1.0) == 135
+)
+
+# Retry on the network path: a 5xx and a timeout are retried up to ATTEMPTS, a 403 never.
+import urllib.error
+
+
+class Resp:
+    status = 200
+
+    def read(self):
+        return b"<html>ok</html>"
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return None
+
+
+def fetch_with(script):
+    calls = []
+
+    def fake_urlopen(req, timeout=None):
+        calls.append(1)
+        r = script[len(calls) - 1]
+        if isinstance(r, BaseException):
+            raise r
+        return Resp()
+
+    real = (jbf.urllib.request.urlopen, jbf.time.sleep)
+    jbf.urllib.request.urlopen, jbf.time.sleep = fake_urlopen, lambda _: None
+    try:
+        f = jbf.Fetcher(None)
+        try:
+            body = f.get("11111", "all", 1, LOC, 50)
+        except Exception as e:  # noqa: BLE001
+            body = e
+    finally:
+        jbf.urllib.request.urlopen, jbf.time.sleep = real
+    return len(calls), body
+
+
+def http(code):
+    return urllib.error.HTTPError("u", code, "x", {}, None)
+
+
+n, b = fetch_with([http(500), http(503), Resp()])
+checks["5xx retried, 3rd try succeeds"] = n == 3 and b == "<html>ok</html>"
+n, b = fetch_with([http(500), TimeoutError(), http(500)])
+checks["gives up after ATTEMPTS and raises"] = n == jbf.ATTEMPTS == 3 and isinstance(
+    b, urllib.error.HTTPError
+)
+n, b = fetch_with([http(403)])
+checks["403 is a block, never retried"] = n == 1 and isinstance(b, jbf.Challenge)
+n, b = fetch_with([http(404)])
+checks["4xx not retried"] = n == 1 and isinstance(b, urllib.error.HTTPError)
+
 checks["honest generic User-Agent"] = (
     "Mozilla" not in jbf.USER_AGENT and "@" not in jbf.USER_AGENT
 )

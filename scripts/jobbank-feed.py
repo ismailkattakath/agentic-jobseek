@@ -15,7 +15,8 @@ discovery/searches.md, which the caller reads. Nothing about the target lives in
 Politeness (ADR-0011 § Access): an honest generic User-Agent; jittered gaps of 5-15 s, never
 below robots.txt's `Crawl-delay: 5`; a block or challenge (HTTP 403/429, or a captcha /
 challenge page) stops the WHOLE sweep at once, with no retry, and exits 3 after printing
-the partial rows and a `BLOCKED board:` line. A timeout or 5xx gets one retry. Job Bank's
+the partial rows and a `BLOCKED board:` line. A timeout or 5xx gets two retries, after
+30 s then 90 s (jittered 0.5-1.5x), then a `FAILED board:` line for that NOC. Job Bank's
 Job Seeker Terms of Use prohibit automated access; the operator accepted that risk
 (2026-12-04, ADR-0011).
 
@@ -116,6 +117,19 @@ def gap(rand=random.random) -> float:
     return 2 * DELAY * (0.5 + rand())
 
 
+# A timeout or 5xx is retried with exponential backoff and jitter (AWS Architecture Blog,
+# "Exponential Backoff And Jitter"): Job Bank's 5xx come in spells (2026-12-04 timeouts,
+# 12-22 one 500, 12-29 all three NOCs), so one quick retry 5-15 s later was not enough.
+ATTEMPTS = 3
+BACKOFF = 30.0  # seconds before the 2nd attempt; x3 before the 3rd
+
+
+def backoff(attempt: int, rand=random.random) -> float:
+    """Seconds to wait after failed attempt `attempt` (1-based): 30 s, then 90 s, each 0.5-1.5x.
+    Never below gap()'s floor, so a retry never beats the Crawl-delay."""
+    return max(DELAY, BACKOFF * 3 ** (attempt - 1) * (0.5 + rand()))
+
+
 def challenged(status: int, body: str) -> str | None:
     if status in BLOCK_STATUS:
         return f"HTTP {status}"
@@ -150,9 +164,11 @@ class Fetcher:
             SEARCH + "?" + urllib.parse.urlencode(q),
             headers={"User-Agent": USER_AGENT},
         )
-        # A slow answer gets one retry; a block or challenge gets none (it stops the sweep).
-        for attempt in (1, 2):
-            wait = self.last + gap() - time.monotonic()
+        # A timeout or 5xx gets ATTEMPTS tries with backoff; a block or challenge gets none (it
+        # stops the sweep). After the last try it raises, and the caller prints a FAILED line.
+        pause = 0.0
+        for attempt in range(1, ATTEMPTS + 1):
+            wait = self.last + max(gap(), pause) - time.monotonic()
             if wait > 0:
                 time.sleep(wait)
             try:
@@ -166,11 +182,13 @@ class Fetcher:
                 why = challenged(e.code, "")
                 if why:
                     raise Challenge(why) from None
-                if attempt == 2 or e.code < 500:
+                if attempt == ATTEMPTS or e.code < 500:
                     raise
+                pause = backoff(attempt)
             except (TimeoutError, urllib.error.URLError):
-                if attempt == 2:
+                if attempt == ATTEMPTS:
                     raise
+                pause = backoff(attempt)
             finally:
                 self.last = time.monotonic()
         return ""

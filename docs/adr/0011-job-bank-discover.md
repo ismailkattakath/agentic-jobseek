@@ -42,7 +42,7 @@ Each guard reports `FAILED board: jobbank NOC <n>` and lets the other NOCs conti
 | Every verified-pass row carries the marker | A markup change that would otherwise read as "0 verified" |
 | The verified rows equal the page's own "Verified jobs N" facet | A pagination or parse loss |
 | A 5 s gap between requests | Job Bank's `robots.txt` `Crawl-delay: 5` |
-| One retry with a 60 s timeout | The search is slow at times. Measured 2026-12-04: two NOCs timed out at 30 s and passed on retry. |
+| Two retries with backoff (30 s, then 90 s, jittered 0.5-1.5x), each with a 60 s timeout | The search fails in spells. Measured: 2026-12-04 two NOCs timed out; 12-22 one 500; 12-29 all three NOCs returned 500/503 through the old single 5-15 s retry, and a probe 2 h later returned 200. Pattern: exponential backoff with jitter (AWS Architecture Blog). Rejected: more retries (a long outage still ends in the same `FAILED board:` line, only later). |
 
 The test is `scripts/test/jobbank-feed-test.py`, on fabricated pages, in the project gate.
 Each of three mutants fails it:
@@ -86,7 +86,8 @@ decision, not a recommendation from this ADR. The account-side details behind it
   so it takes about 4 minutes.
 - **Stop on challenge:** HTTP 403 or 429, or a captcha or challenge page, stops the whole
   sweep at once, with no retry and no next NOC. It prints the partial rows and a
-  `BLOCKED board:` line and exits **3**. Only a timeout or a 5xx gets one retry.
+  `BLOCKED board:` line and exits **3**. Only a timeout or a 5xx is retried (twice, with backoff); after the third failure that NOC
+  prints a `FAILED board:` line and the sweep goes on, which never fails the stage.
 
 ## Measured (2026-12-04, three NOCs, 50 km)
 
