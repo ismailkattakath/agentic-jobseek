@@ -13,7 +13,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 SAMPLE = os.path.join(ROOT, "theme", "test", "sample.resume.json")
 CASES = [
     ("fits", "Staff Engineer | Platform & APIs", 0),
-    ("wraps", "Staff Engineer | " + ", ".join(["Distributed Systems Architecture"] * 4), 1),
+    (
+        "wraps",
+        "Staff Engineer | " + ", ".join(["Distributed Systems Architecture"] * 4),
+        1,
+    ),
 ]
 
 

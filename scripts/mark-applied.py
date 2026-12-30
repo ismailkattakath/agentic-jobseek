@@ -47,7 +47,9 @@ def main(argv: list[str]) -> int:
     stage = re.search(r'^stage:\s*"?([^"\n]*?)"?\s*$', front, re.M)
     if not stage or stage.group(1) not in ("ready", "ready to apply", "draft"):
         got = stage.group(1) if stage else "missing"
-        print(f'mark-applied: REFUSED: stage is "{got}", needs "ready", "ready to apply" or "draft"')
+        print(
+            f'mark-applied: REFUSED: stage is "{got}", needs "ready", "ready to apply" or "draft"'
+        )
         return 1
 
     def setkey(fm: str, key: str, value: str) -> str:
