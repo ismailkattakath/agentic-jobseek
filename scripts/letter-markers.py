@@ -26,7 +26,7 @@ def markers(resume, letter):
 
 def main():
     if len(sys.argv) != 3:
-        sys.exit(__doc__.splitlines()[0])
+        sys.exit("usage: letter-markers.py <resume.json> <letter.json>")
     resume = json.load(open(sys.argv[1], encoding="utf-8"))
     letter = json.load(open(sys.argv[2], encoding="utf-8"))
     print("\n".join(markers(resume, letter)))

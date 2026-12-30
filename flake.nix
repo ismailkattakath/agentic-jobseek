@@ -263,6 +263,8 @@
                 # The ats-safe-pdf gate (scripts/pdf-gate.py): pass, mutants fail, fail closed.
                 export ATS_SAFE_PDF=${atsSafePdf}
                 python3 scripts/test/pdf-gate-test.py
+                # The cover-letter route: letter-render.sh + sidecar, gate passes, a swap fails, résumé pick.
+                python3 scripts/test/letter-route-test.py
                 # The Doc route on house-style's own scripts (scripts/house-style-dir resolves them;
                 # the render check and create -> verify -> relink -> retire live and are tested upstream).
                 HOUSE_STYLE_DIR=${houseStyle} python3 scripts/test/doc-route-test.py

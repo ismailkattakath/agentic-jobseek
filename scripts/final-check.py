@@ -29,6 +29,25 @@ import re
 import subprocess
 import sys
 
+
+def resume_pdf(folder):
+    """The résumé is the newest PDF WITHOUT a .markers sidecar, or None.
+
+    Any other PDF in the folder (a cover letter from scripts/letter-render.sh) carries its
+    source-order sidecar; a résumé never does (pdf-gate.py takes its markers from resume.json).
+    pdf-gate still checks every PDF.
+    """
+    pdfs = sorted(
+        (
+            p
+            for p in glob.glob(os.path.join(folder, "*.pdf"))
+            if not os.path.isfile(p + ".markers")
+        ),
+        key=os.path.getmtime,
+    )
+    return pdfs[-1] if pdfs else None
+
+
 HEADINGS = {
     "experience": (
         "experience",
@@ -63,20 +82,9 @@ def main():
     resume = json.load(open(os.path.join(folder, "resume.json")))
     basics = resume.get("basics", {})
     name = basics.get("name", "")
-    # The résumé is the newest PDF WITHOUT a .markers sidecar: any other PDF in the folder (a
-    # cover letter from scripts/letter-render.sh) carries its source-order sidecar, a résumé
-    # never does (pdf-gate.py takes its markers from resume.json). pdf-gate still checks all.
-    pdfs = sorted(
-        (
-            p
-            for p in glob.glob(os.path.join(folder, "*.pdf"))
-            if not os.path.isfile(p + ".markers")
-        ),
-        key=os.path.getmtime,
-    )
-    if not pdfs:
+    pdf = resume_pdf(folder)
+    if pdf is None:
         sys.exit(f"error: no résumé PDF in {folder} — run scripts/render.sh first")
-    pdf = pdfs[-1]
 
     pages = int(re.search(r"Pages:\s+(\d+)", run(["pdfinfo", pdf])).group(1))
     text = run(["pdftotext", pdf, "-"])
