@@ -72,7 +72,24 @@
 
 #let header() = {
   heading(level: 1, b.at("name", default: ""))
-  if get(b, "label") != none { styled(T.entry, b.label); linebreak() }
+  // The label is ONE line or the build fails: a wrapped headline reads as two titles. Width is
+  // measured, not counted (85 characters fit, 81 wrapped; glyph widths differ). The fix is in
+  // the tailor: keep the posting's title, drop the last focus term; never shrink the type.
+  if get(b, "label") != none {
+    context {
+      let l = styled(T.entry, b.label)
+      let w = measure(l).width
+      let avail = page.width - 2 * space(1200)
+      assert(
+        w <= avail,
+        message: "basics.label wraps ("
+          + str(calc.round(w / avail * 100))
+          + "% of the line): keep the posting's title, drop the last focus term",
+      )
+      l
+    }
+    linebreak()
+  }
   let loc = b.at("location", default: (:))
   let parts = (
     if get(b, "email") != none { link("mailto:" + b.email, b.email) },
