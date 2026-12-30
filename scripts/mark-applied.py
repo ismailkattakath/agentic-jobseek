@@ -43,10 +43,11 @@ def main(argv: list[str]) -> int:
         print("mark-applied: REFUSED: status.md has no front matter")
         return 1
     front = m.group(1)
-    stage = re.search(r'^stage:\s*"?([a-z-]+)"?\s*$', front, re.M)
-    if not stage or stage.group(1) not in ("ready", "draft"):
+    # The value may hold spaces: the tailor writes "ready to apply" (every live folder, 2026-12-30).
+    stage = re.search(r'^stage:\s*"?([^"\n]*?)"?\s*$', front, re.M)
+    if not stage or stage.group(1) not in ("ready", "ready to apply", "draft"):
         got = stage.group(1) if stage else "missing"
-        print(f'mark-applied: REFUSED: stage is "{got}", needs "ready" or "draft"')
+        print(f'mark-applied: REFUSED: stage is "{got}", needs "ready", "ready to apply" or "draft"')
         return 1
 
     def setkey(fm: str, key: str, value: str) -> str:

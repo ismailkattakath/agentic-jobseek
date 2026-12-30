@@ -51,6 +51,7 @@ def case(name, stage, write=True, want=0):
 
 res = [
     case("ready -> applied", "ready"),
+    case("ready to apply -> applied", "ready to apply"),
     case("dry run", "ready", write=False),
     case("already applied", "applied", want=1),
     case("closed", "closed", want=1),
