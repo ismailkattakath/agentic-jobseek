@@ -3,7 +3,8 @@
 
 A role folder opts in with a `watch.json` beside its status.md (data, in Drive, never here):
 
-  {"url": "<the apply page>", "until": "YYYY-MM-DD", "expect": "<regex the live page contains>"}
+  {"url": "<the apply page>", "until": "YYYY-MM-DD", "expect": "<regex the live page contains>",
+   "note": "<optional: a line added to the Task's notes when the page is open>"}
 
 For each watch still before its `until` date and not yet notified, it probes the page once:
 
@@ -113,7 +114,10 @@ def probe(url, expect):
     return "changed", "HTTP 200 but the posting marker is missing (gone or moved)"
 
 
-def task_prompt(key, company, role, url, state, detail):
+def task_prompt(key, company, role, url, state, detail, note=""):
+    # The watch's optional note joins the notes only when the page is open: it says what to do on
+    # the live posting, which a gone or moved page cannot serve.
+    extra = f"{note}\n" if note and state == "open" else ""
     what = "is open again" if state == "open" else "changed (gone or moved)"
     return (
         "Create exactly one Google Task through the kws-headless Tasks tools, then stop. "
@@ -121,12 +125,12 @@ def task_prompt(key, company, role, url, state, detail):
         f"(show_completed=false); if any task's notes contain the line 'Key: {key}#portal', "
         "create nothing and reply 'TASK: exists'. Otherwise create it with "
         f"title 'Apply now: {company} — {role} (portal {what})', due today, and notes:\n"
-        f"Key: {key}#portal\nApply page: {url}\nProbe: {state} — {detail}\n"
+        f"Key: {key}#portal\nApply page: {url}\nProbe: {state} — {detail}\n{extra}"
         "Then reply with one line 'TASK: <task id>'. Send no email or message; touch nothing else."
     )
 
 
-def notify(key, company, role, url, state, detail):
+def notify(key, company, role, url, state, detail, note=""):
     """(ok, detail). macOS notification (best effort), then the Task (must succeed)."""
     title = f"{company} apply page {'open' if state == 'open' else 'changed'}"
     try:  # best effort: no osascript (Linux, the Nix sandbox) is not a failure
@@ -142,7 +146,7 @@ def notify(key, company, role, url, state, detail):
         )
     except (OSError, subprocess.TimeoutExpired):
         pass
-    prompt = task_prompt(key, company, role, url, state, detail)
+    prompt = task_prompt(key, company, role, url, state, detail, note)
     override = os.environ.get("JOBSEEK_WATCH_NOTIFY")
     if override:
         r = subprocess.run(
@@ -227,7 +231,15 @@ def main():
             front(status, "company") or folder.parent.name,
             front(status, "role") or folder.name,
         )
-        ok, note = notify(key, company, role, url, state, detail)
+        ok, note = notify(
+            key,
+            company,
+            role,
+            url,
+            state,
+            detail,
+            " ".join(str(w.get("note", "")).split()),
+        )
         print(f"{key}: notify {'ok' if ok else 'FAILED'} — {note}")
         if not ok:
             rc = 3

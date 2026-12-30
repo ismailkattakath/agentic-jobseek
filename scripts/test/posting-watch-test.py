@@ -112,9 +112,12 @@ def main():
             "print('TASK: t-1') if sys.argv[2] == 'ok' else sys.exit(1)\n"
         )
 
+        NOTE = "Score the résumé on this posting; send the scores on."
+
         def watch(path, until="2027-01-16"):
             json.dump(
-                {"url": base + path, "until": until, "expect": MARK}, open(wf, "w")
+                {"url": base + path, "until": until, "expect": MARK, "note": NOTE},
+                open(wf, "w"),
             )
 
         def run(*extra, notify="ok", today="2027-01-10"):
@@ -159,6 +162,11 @@ def main():
         check(
             "Key: acme-corp/staff-engineer#portal" in p and "Acme Corp" in p,
             "Task prompt carries the dedupe key and the company",
+        )
+        check(NOTE in p, "open: the watch's note joins the Task notes")
+        check(
+            NOTE not in pw.task_prompt("k", "Acme", "Role", "u", "changed", "d", NOTE),
+            "changed: the note stays out (the posting is gone)",
         )
         n = prompts()
         rc, out = run()

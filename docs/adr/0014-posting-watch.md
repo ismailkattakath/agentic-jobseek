@@ -17,7 +17,9 @@ kattakath/nix-config, the same lane as the Thursday career-sites pull (ADR-0013)
 run (ADR-0009).
 
 - **Opt-in data, in Drive:** a role folder holds `watch.json` (`url`, `until`, `expect`, a regex
-  the live posting contains). No URL, company or date is in this repo (`rules/no-data-here.md`).
+  the live posting contains), and an optional `note`: a line added to the Task's notes when the
+  page is `open` (what to do on the live posting; left out on `changed`). No URL, company, date or
+  note is in this repo (`rules/no-data-here.md`).
 - **States:** `down` (DNS, connection, timeout, 5xx), `blocked` (403/429 or a challenge page,
   never bypassed), `open` (200 and `expect` matches), `changed` (200 without it, 404/410, or a
   redirect to another path). Success is never DNS alone: a CNAME with no address is still down.
