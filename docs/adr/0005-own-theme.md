@@ -73,6 +73,30 @@ Lead Developer posting), with four text readers and two ATS checkers.
   and page numbers (copied into every extraction; ATS scores unchanged, removed because nobody
   prints the file).
 
+### 4.1 Paper-specific deviations (operator, 2026-12-30)
+
+- **Section headings one step down:** Title Large 22/28 instead of Headline Small 24/32, and
+  **no divider** between sections. house-style has no `title-large` token, so the values sit in
+  `theme/lib.typ`'s role map (a candidate for upstream).
+- **Measured on one real two-page résumé**, before → after this change set (headings, dividers,
+  two-line contact block, context line, meta lines): page 1 held 34 → 37 lines (94% → 96%
+  filled); page 2 went 37 lines at 100% → 33 lines at 90%. The headings and dividers alone are
+  not isolated: the same build added a contact line and a context-line gap.
+- **One meta line per entry, "date · link":** Experience, Projects and Education alike; a
+  project's roles and a degree's institution join the entry heading ("<name> — <roles>",
+  "<degree> — <institution>"), as a job's employer does.
+- **A role's context line** ("Takeoff: …") is its own paragraph in the meta colour, a
+  space100 gap under the meta line. The family ships no italic cut, so colour carries it.
+- **Contact block in two deliberate lines:** email · phone · city, then site · profiles.
+- **A current role reads "<start> – Present"** (it printed the start date alone before).
+- **PDF metadata:** Title "<Name> — Resume — <Role>" (plain ASCII "Resume", the operator's
+  rule) or "<Name> — Cover Letter — <Role>"; 5–7 Keywords taken only from visible text
+  (`scripts/pdf-keywords.py`), each checked against the extracted text by `pdf-gate.py`; no
+  Subject; the creation date is the build day at 12:00 UTC (`scripts/build-timestamp.sh`),
+  replacing Nix's 1980 `SOURCE_DATE_EPOCH`. Why: no ATS reads metadata (they read the text
+  layer), but SharePoint, Windows Search and Spotlight index Title and Keywords; hidden
+  Keywords would read as stuffing, hence the visible-only rule.
+
 ## 5. Text-layer rules the theme enforces
 
 | Defect (measured) | Fix in `theme/lib.typ` |

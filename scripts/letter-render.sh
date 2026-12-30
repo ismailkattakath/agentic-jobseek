@@ -45,9 +45,12 @@ typst compile \
   --font-path "$HOUSE_STYLE/fonts" --ignore-system-fonts \
   --package-path "$HOUSE_STYLE/typst" \
   --pdf-standard ua-1 \
+  --creation-timestamp "$(bash "$here/build-timestamp.sh")" \
   --root "$theme" \
   --input resume="$(cat "$folder/resume.json")" \
   --input letter="$(cat "$letter")" \
+  --input role="$role" \
+  --input pdfkeywords="$(python3 -I "$here/pdf-keywords.py" "$folder/resume.json" "$letter")" \
   "$theme/letter.typ" "$out"
 
 python3 -I "$here/letter-markers.py" "$folder/resume.json" "$letter" >"$out.markers"

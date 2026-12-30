@@ -168,12 +168,75 @@ def check_pdf(pdf, folder):
     return out
 
 
+def pdf_info(pdf):
+    """{field: value} from pdfinfo (Title, Keywords, …); {} when pdfinfo is missing."""
+    if not shutil.which("pdfinfo"):
+        return {}
+    out = subprocess.run(["pdfinfo", pdf], capture_output=True, text=True).stdout
+    return {
+        k.strip(): v.strip()
+        for k, _, v in (ln.partition(":") for ln in out.splitlines())
+        if _
+    }
+
+
+def norm_text(s):
+    return " ".join(s.lower().split())
+
+
+def check_metadata(pdf):
+    """[(ok, check, detail)]: the Title names the document in plain ASCII ("Resume", operator
+    2026-12-30) and every Keyword is in the extracted text (hidden terms read as stuffing)."""
+    if not shutil.which("pdfinfo") or not shutil.which("pdftotext"):
+        return [(False, "metadata", "pdfinfo or pdftotext unavailable (fail closed)")]
+    info = pdf_info(pdf)
+    base = os.path.basename(pdf)
+    out = []
+    title = info.get("Title", "")
+    want = (
+        " — Resume"
+        if "-Resume-" in base
+        else " — Cover Letter"
+        if "-CoverLetter" in base
+        else None
+    )
+    if want:
+        ok = want in title and "Résumé" not in title
+        out.append(
+            (
+                ok,
+                "metadata title",
+                f"{title!r}" + ("" if ok else f": wants {want!r}, no 'Résumé'"),
+            )
+        )
+    kws = [k.strip() for k in info.get("Keywords", "").split(",") if k.strip()]
+    if kws:
+        text = norm_text(
+            subprocess.run(
+                ["pdftotext", pdf, "-"], capture_output=True, text=True
+            ).stdout
+        )
+        missing = [k for k in kws if norm_text(k) not in text]
+        out.append(
+            (
+                not missing,
+                "metadata keywords",
+                f"{len(kws)} visible" if not missing else f"not in the text: {missing}",
+            )
+        )
+    return out
+
+
 def check_folder(folder):
     """[(pdf, ok, check, detail)] for every top-level PDF; an empty folder is a failure."""
     pdfs = sorted(glob.glob(os.path.join(folder, "*.pdf")))
     if not pdfs:
         return [("(none)", False, "PDF present", "no PDF in the folder")]
-    return [(p, ok, c, d) for p in pdfs for ok, c, d in check_pdf(p, folder)]
+    return [
+        (p, ok, c, d)
+        for p in pdfs
+        for ok, c, d in check_pdf(p, folder) + check_metadata(p)
+    ]
 
 
 def main():

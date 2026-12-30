@@ -271,6 +271,8 @@
                 python3 scripts/test/posting-watch-test.py
                 # The label gate: a headline that would wrap to a second line fails the render.
                 python3 scripts/test/label-fit-test.py
+                # The headline's wording ("<level> Engineer · <focus>") and visible-only PDF Keywords.
+                python3 scripts/test/label-check-test.py
                 # The Doc route on house-style's own scripts (scripts/house-style-dir resolves them;
                 # the render check and create -> verify -> relink -> retire live and are tested upstream).
                 HOUSE_STYLE_DIR=${houseStyle} python3 scripts/test/doc-route-test.py

@@ -62,12 +62,16 @@ out="$dir/$full-Resume-$role.pdf"
 # equal the live master's.
 jsonresume validate --path "$resume"
 python3 "$(dirname "$0")/facts-check.py" "$resume"
+# The headline reads "<level> Engineer · <focus>", never the posting's title (operator, 2026-12-30).
+job=()
+[ -f "$dir/job.json" ] && job=("$dir/job.json")
+python3 -I "$(dirname "$0")/label-check.py" "$resume" "${job[@]}"
 
 # Render with the repo's own theme (theme/, docs/adr/0005-own-theme.md), then gate the text
 # layer: order + completeness in an ATS-style extraction. A failing gate keeps the PDF but
 # exits non-zero, so it is never mistaken for a good render.
 here="$(dirname "$0")"
-bash "$here/theme-render.sh" "$resume" "$out"
+bash "$here/theme-render.sh" "$resume" "$out" --input role="$role_raw"
 python3 "$here/theme-check.py" "$resume" "$out"
 
 echo "rendered $out"

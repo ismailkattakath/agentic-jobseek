@@ -167,6 +167,49 @@ def main():
         )
         expect(none is None, "resolver: no registry entry -> None (fails closed)")
 
+        # PDF metadata (operator, 2026-12-30): ASCII "Resume" role Title, visible Keywords, real date.
+        meta = os.path.join(tmp, "meta")
+        os.makedirs(meta)
+        mpdf = os.path.join(meta, f"{name}-Resume-SampleRole.pdf")
+        subprocess.run(
+            ["bash", os.path.join(ROOT, "scripts", "theme-render.sh"), SAMPLE, mpdf,
+             "--input", "role=Sample Role"],
+            check=True,
+        )  # fmt: skip
+        info = gate.pdf_info(mpdf)
+        title = info.get("Title", "")
+        expect(
+            title.endswith(" — Resume — Sample Role") and "Résumé" not in title,
+            f"metadata: Title is '<Name> — Resume — <Role>' in ASCII 'Resume' ({title!r})",
+        )  # fmt: skip
+        kws = [k for k in info.get("Keywords", "").split(", ") if k]
+        expect(5 <= len(kws) <= 7, f"metadata: 5-7 Keywords ({len(kws)})")
+        expect(
+            "1980" not in info.get("CreationDate", "1980"),
+            "metadata: a real creation date, not 1980",
+        )
+        rows = gate.check_metadata(mpdf)
+        expect(
+            rows and all(r[0] for r in rows),
+            f"metadata: title and keywords PASS ({len(rows)} rows)",
+        )
+        hidden = os.path.join(meta, f"{name}-Resume-Hidden.pdf")
+        subprocess.run(
+            ["bash", os.path.join(ROOT, "scripts", "theme-render.sh"), SAMPLE, hidden,
+             "--input", "role=Sample Role", "--input", 'pdfkeywords=["Quantum Blockchain Synergy"]'],
+            check=True,
+        )  # fmt: skip
+        rows = [r for r in gate.check_metadata(hidden) if r[1] == "metadata keywords"]
+        expect(
+            rows and not rows[0][0], "metadata: a Keyword the page never shows FAILS"
+        )
+        wrong = os.path.join(meta, f"{name}-CoverLetter-SampleRole.pdf")
+        shutil.copy(mpdf, wrong)
+        rows = [r for r in gate.check_metadata(wrong) if r[1] == "metadata title"]
+        expect(
+            rows and not rows[0][0], "metadata: a letter file with a Resume Title FAILS"
+        )
+
         empty = os.path.join(tmp, "empty")
         os.makedirs(empty)
         rows = gate.check_folder(empty)

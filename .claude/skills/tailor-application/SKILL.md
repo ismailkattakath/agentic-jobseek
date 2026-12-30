@@ -83,11 +83,13 @@ The master is the published JSON Resume at `$JOBSEEK_MASTER_URL` (read it with `
      (`scripts/facts-check.py`; `render.sh` and `final-check.py` both run it). A role with no
      `endDate` in the master gets none here and prints its start date alone. A wrong fact is
      corrected in the master, with the operator's approval.
-   - **`basics.label` is the posting's exact title, then 1-2 focus terms, on ONE line.** Jobscan's
-     2025 study: a résumé title matching the posting's title had a 10.6x interview rate, and 55% of
-     recruiters filter by title (correlational, Jobscan's own users). The label is a headline; the
+   - **`basics.label` is `<level> Engineer · <focus>`, on ONE line** (operator, 2026-12-30; it
+     replaced "the posting's exact title", which read as generated and clashed with the summary).
+     Example: `Staff / Principal Engineer · Agentic AI & Backend`. The level agrees with the
+     summary's opening level word; the focus is 2–3 areas the evidence backs; never the posting's
+     title word for word, never `|`. `scripts/label-check.py` enforces it in `render.sh`. The
      employment titles under Experience stay locked. The theme measures the label and fails the
-     render if it wraps: keep the title, drop the last focus term, never shrink the type.
+     render if it wraps: drop the last focus term, never shrink the type.
    - Tune `basics.summary`; foreground the named stack, but only skills the
      master already claims.
    - A hard requirement with no backing is a **gap to disclose**, not a line to write.

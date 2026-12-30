@@ -29,11 +29,17 @@ shift 2
   exit 1
 }
 
-theme="$(cd "$(dirname "$0")/../theme" && pwd)"
+here="$(cd "$(dirname "$0")" && pwd)"
+theme="$(cd "$here/../theme" && pwd)"
+# PDF metadata (theme/lib.typ setup): Keywords only from the visible Skills text, and a real date.
+keywords="$(python3 -I "$here/pdf-keywords.py" "$resume")"
+ts="$(bash "$here/build-timestamp.sh")"
 typst compile \
   --font-path "$HOUSE_STYLE/fonts" --ignore-system-fonts \
   --package-path "$HOUSE_STYLE/typst" \
   --pdf-standard ua-1 \
+  --creation-timestamp "$ts" \
   --input resume="$(cat "$resume")" \
+  --input pdfkeywords="$keywords" \
   "$@" \
   "$theme/resume.typ" "$out"
