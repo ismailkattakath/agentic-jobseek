@@ -30,14 +30,19 @@ run (ADR-0009).
   broken preflight (no Drive dir, a bad `watch.json`); 2 usage; 3 the Task step failed (no state
   written, so the next day retries). runitor pings fail only on a non-zero exit.
 
-## 3. The nix-config spec (landed there, not here)
+## 3. The nix-config side (landed there as 9634ee4e, activated 2026-12-30)
 
 - **Agent:** `launchd.agents.jobseek-posting-watch`, `StartCalendarInterval` daily 09:00 local,
-  `RunAtLoad` false (a sleeping Mac runs it on wake).
-- **Command:** runitor with a new heartbeat slug `jobseek-posting-watch`, wrapping
-  `<checkout>/scripts/posting-watch.py`. PATH must reach `python3`, `osascript` and `claude`.
+  `RunAtLoad` false (a sleeping Mac runs it on wake). Log: `~/Library/Logs/jobseek-posting-watch.log`.
+- **Command:** `<checkout>/scripts/posting-watch.py`, no arguments, from the MAIN checkout: a
+  landed change reaches the agent only after that checkout is pulled. PATH reaches `python3`,
+  `osascript` and `claude`.
 - **Token:** `CLAUDE_CODE_OAUTH_TOKEN` through `secret exec`, as `jobseek-weekly` has it; used
   only when a page changes state.
+- **No heartbeat** (operator's change there): healthchecks.io's free plan was at its 20-check
+  cap. The agent is in nix-config's `unwatchedAgents` (`modules/parts/checks.nix`), so Grafana's
+  `fleet-home-agent-failed` alert catches exits 1, 2 and 3. The gap: a run that never starts
+  goes unseen.
 
 ## 4. Rejected alternatives
 
