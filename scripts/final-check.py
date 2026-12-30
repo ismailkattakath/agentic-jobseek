@@ -78,6 +78,35 @@ def load_module(name, filename):
     return mod
 
 
+def submitted(folder):
+    """True when status.md records the application as sent (stage applied, or an applied date)."""
+    try:
+        text = open(os.path.join(folder, "status.md"), encoding="utf-8").read()
+    except OSError:
+        return False
+    stage = re.search(r'^stage:\s*"?([^"\n]*?)"?\s*$', text, re.M)
+    applied = re.search(r'^applied:\s*"?([^"\n]*?)"?\s*$', text, re.M)
+    return bool(
+        (stage and stage.group(1).strip().lower() == "applied")
+        or (applied and applied.group(1).strip() not in ("", "null", "~"))
+    )
+
+
+def salutation_results(folder):
+    """[(ok, check, detail)] for each letter sidecar's greeting (line 2, from letter-markers.py).
+    A submitted folder's letter stays as sent (operator, 2026-12-30): reported, never failed."""
+    sal = load_module("salutation_check", "salutation-check.py")
+    out = []
+    for side in sorted(glob.glob(os.path.join(folder, "*.pdf.markers"))):
+        mlines = open(side, encoding="utf-8").read().splitlines()
+        ok, why = sal.check(mlines[1] if len(mlines) > 1 else "")
+        name = os.path.basename(side)[: -len(".markers")]
+        if not ok and submitted(folder):
+            ok, why = True, f"submitted, kept as sent ({why})"
+        out.append((ok, "letter salutation", f"{name}: {why}"))
+    return out
+
+
 def run(cmd):
     return subprocess.check_output(cmd, text=True)
 
@@ -171,17 +200,9 @@ def main():
     for gpdf, ok, check, detail in gate.check_folder(folder):
         add(ok, f"ats-safe-pdf {check}", f"{os.path.basename(gpdf)}: {detail}")
 
-    # The cover letter's greeting (operator, 2026-12-30): line 2 of each letter sidecar is the
-    # salutation, written from the letter JSON by letter-markers.py.
-    sal = load_module("salutation_check", "salutation-check.py")
-    for side in sorted(glob.glob(os.path.join(folder, "*.pdf.markers"))):
-        mlines = open(side, encoding="utf-8").read().splitlines()
-        ok, why = sal.check(mlines[1] if len(mlines) > 1 else "")
-        add(
-            ok,
-            "letter salutation",
-            f"{os.path.basename(side)[: -len('.markers')]}: {why}",
-        )
+    # The cover letter's greeting (operator, 2026-12-30).
+    for ok, check, detail in salutation_results(folder):
+        add(ok, check, detail)
 
     print(f"final-check: {pdf}")
     for level, check, detail in results:

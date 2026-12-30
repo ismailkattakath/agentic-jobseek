@@ -30,10 +30,57 @@ STOCK = re.compile(
     r"to\s+whom|sir\s+or\s+madam|madam\s+or\s+sir|dear\s+all\b|^hello\b|^hi\b|^greetings",
     re.I,
 )
-# "Dear <Name>,": 1–4 capitalised name words, an optional title, hyphens and apostrophes allowed.
-PERSON = re.compile(
-    r"^Dear (?:(?:Dr|Mr|Ms|Mrs|Mx|Prof)\.? )?[A-Z][\w'’-]*(?: [A-Z][\w'’.-]*){0,3},$"
-)
+TITLES = {
+    "Dr",
+    "Dr.",
+    "Mr",
+    "Mr.",
+    "Ms",
+    "Ms.",
+    "Mrs",
+    "Mrs.",
+    "Mx",
+    "Mx.",
+    "Prof",
+    "Prof.",
+}
+# Lower-case name particles (van der Berg, de la Cruz, bin Ali): allowed between capitalised words.
+PARTICLES = {
+    "van",
+    "von",
+    "der",
+    "den",
+    "de",
+    "del",
+    "della",
+    "la",
+    "le",
+    "da",
+    "di",
+    "du",
+    "dos",
+    "bin",
+    "binti",
+    "al",
+    "el",
+    "ter",
+    "ten",
+}
+NAME_CHARS = re.compile(r"^[^\W\d_](?:[^\W\d_]|['’.-])*$")
+
+
+def is_person(s):
+    """'Dear <Name>,': up to 5 name words (any script, accents allowed), an optional title,
+    lower-case particles between capitalised words; at least one capitalised word."""
+    if not (s.startswith("Dear ") and s.endswith(",")):
+        return False
+    words = s[len("Dear ") : -1].split(" ")
+    if words and words[0] in TITLES:
+        words = words[1:]
+    if not 1 <= len(words) <= 5 or not all(NAME_CHARS.match(w) for w in words):
+        return False
+    caps = [w for w in words if w[0].isupper()]
+    return bool(caps) and all(w[0].isupper() or w in PARTICLES for w in words)
 
 
 def check(salutation):
@@ -52,7 +99,7 @@ def check(salutation):
         )
     if re.search(r"hiring", s, re.I):
         return False, f"{s!r} is not the default; write exactly {DEFAULT!r}"
-    if not PERSON.match(s):
+    if not is_person(s):
         return False, f"{s!r} is not 'Dear <Name>,'; use {DEFAULT!r} or a verified name"
     return (
         True,

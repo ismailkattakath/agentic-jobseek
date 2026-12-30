@@ -28,6 +28,7 @@ one copy. The ADRs below record each choice here and the alternative it beat.
 | `docs/adr/0011-job-bank-discover.md` | Job Bank as a DISCOVER source: the public HTML search, verified postings flagged and cross-checked; the Atom feed, open data and Apify actors rejected |
 | `docs/adr/0012-whatsapp-channel-discover.md` | A WhatsApp channel as a DISCOVER source: read-only through the operator's own web.whatsapp.com session in Chrome, pane-scoped collector; Baileys spare number and scrape-harness rejected |
 | `docs/adr/0013-career-sites-pull.md` | Company career sites as a DISCOVER source: a Claude-free Thursday script (`scripts/career-sites-pull.py`), every cap in nix-apify, no paid run before 2027-01-07; § Amendment adds the ATS index under the same ledger ($1.25/week total); a guard in this repo and a step in the Monday run rejected |
+| `docs/adr/0014-posting-watch.md` | A down apply page: a Claude-free daily script (`scripts/posting-watch.py`) under a nix-config launchd agent; opt-in `watch.json` in the role folder; one Task when it opens; a cloud task and the Monday run rejected |
 
 ## Architecture — stages and one gate
 
@@ -36,7 +37,7 @@ one copy. The ADRs below record each choice here and the alternative it beat.
 | DISCOVER | `jobspy` scraper · the claude.ai Indeed connector · `scripts/jobbank-feed.py` (Job Bank, verified postings flagged; docs/adr/0011) · a WhatsApp channel via Claude in Chrome (`scripts/whatsapp-channel-collect.js`; docs/adr/0012) · company career sites and the ATS jobs index, pulled each Thursday by `scripts/career-sites-pull.py` through nix-apify under one ledger (docs/adr/0013) | `$JOBSEEK_DRIVE_DIR/discovery/` |
 | SCAFFOLD | `scripts/new-application.sh` · `templates/application/` | a role folder under `$JOBSEEK_DRIVE_DIR/applications/` |
 | TAILOR | `tailor-application` skill · `jsonresume validate` · `theme/` + `scripts/render.sh` (renders and gates) · `scripts/final-check.py` | the role folder |
-| TRACK | `status.md` in the role folder | the role folder |
+| TRACK | `status.md` in the role folder · `scripts/posting-watch.py` (daily, a down apply page; docs/adr/0014) | the role folder |
 | STRATEGY | `job-strategy` skill · `.claude/workflows/job-strategy.js` (pipeline auditor → 3 research agents → strategist → blind 3-agent red team → revise) · `scripts/strategy-check.py` (docs/adr/0008) | native Google Docs directly in `$JOBSEEK_DRIVE_DIR/strategy/`, titled `<Report> — <date>` (the flat outbox, docs/adr/0009 § 3.1; working Markdown stays in scratch) |
 | **GATE** | **Evidence gate** — `rules/evidence-gate.md`, backed by `scripts/evidence.sh` | — |
 
@@ -128,6 +129,7 @@ scripts/theme-render.sh <resume.json> <out.pdf>            # theme only (add --i
 scripts/letter-render.sh "<folder>" <letter.json> "<Role>"  # cover-letter PDF (UA-1) + its .markers sidecar
 scripts/theme-check.py <resume.json> <pdf>                 # text-layer gate: order, completeness, splits
 scripts/final-check.py "<folder>"                           # pre-submit gate (exit 1 = fix first)
+scripts/posting-watch.py [--dry-run]                        # daily: probe each role's watch.json; one Task when the page opens
 python3 -I "$(scripts/house-style-dir)/scripts/doc_md.py" --prepare <file.md>  # before EVERY Doc publish (house-style's Doc scripts)
 nix flake check                                             # formatting + toolchain + offline gate
 nix fmt                                                     # nixfmt + ruff-format + shfmt
