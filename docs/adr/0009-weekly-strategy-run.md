@@ -153,6 +153,26 @@ the job runs on a `claude setup-token` credential. So the run reaches the SAME p
 | **Writing the Apply List into My Drive root to dodge C10** | Splits the one home of the Apply List and leaves a manual move every week. |
 | **A Gmail draft as the only output** | The operator's rule makes the Apply List a native Doc; an email is a summary of it, not a copy. |
 
+### 5.1 Re-evaluated 2026-12-29: the cloud routine is still rejected
+
+On 2026-12-29 the operator asked again to move the run to a cloud routine. The ties were
+re-checked against the code, and the operator chose to **keep launchd** and record why.
+
+| Tie | Where | Why it blocks the cloud |
+|---|---|---|
+| Drive files read by path | `scripts/strategy-check.py:56` (`evidence/*.jsonl`), the workflow and `job-strategy` SKILL (every `status.md`, `posting.md`, `profile.md`) | A connector read per file, or a mirror at run start: a second copy (**one source**) |
+| Neon via the Keychain, plus the re-sync | `scripts/evidence.sh` syncs on drift from the Drive files | The cloud can't sync, so a drifted cache STOPs (`rules/evidence-gate.md`) |
+| Ollama query embeddings | `scripts/embed.py` | Retrieval would switch to fastembed, which `evidence-search.sql` scores were never measured on (ADR-0004) |
+| Guard plugins | house-style's `drive_create_file` gate and kattakath-workspace's C10 / native-Doc guards are **user-scope** plugins | They would not load in the routine, so a headless Doc publish runs unguarded |
+| The heartbeat | runitor holds the fleet's one ping key, from the Keychain | The cloud would need a second copy of the key as an env secret |
+| The connector | `.mcp.json`'s `kws-headless` (§ 3.5) | The only tie the cloud removes (the claude.ai connector loads natively there) |
+
+- **Rejected again:** the full port (multi-day: a Drive mirror, a cloud Neon secret,
+  fastembed, plugins declared in repo settings, a second ping-key copy).
+- **What would reopen it:** the guard plugins loading in routines, plus a Drive-backed
+  filesystem in the cloud environment. Without both, the move costs a second copy of the data
+  and an unguarded publish.
+
 ## 6. Weakest assumptions
 
 - That the Workflow tool runs inside a headless `claude -p` session. The first dry run settles it;
