@@ -38,9 +38,9 @@
 // Join the present (non-none) parts with a separator.
 #let joined(parts, sep) = parts.filter(p => p != none).join(sep)
 
-#let setup(doc) = {
+#let setup(doc, kind: "Résumé") = {
   let name = b.at("name", default: "")
-  set document(title: name + " — Résumé", author: name)
+  set document(title: name + " — " + kind, author: name)
   set page(paper: "us-letter", margin: (x: space(1200), y: space(600))) // 1in sides, 0.5in top/bottom
   // Primary strip along the top edge of every page: a page background, so a tagged-PDF artifact.
   set page(background: place(top + left, rect(width: 100%, height: space(100), fill: color.primary)))

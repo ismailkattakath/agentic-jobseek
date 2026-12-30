@@ -119,8 +119,11 @@ The master is the published JSON Resume at `$JOBSEEK_MASTER_URL` (read it with `
      (`rules/google-workspace-first.md`).
      **Never a `.docx`, never `cover-letter.md` in Drive** (`rules/google-workspace-first.md`).
      Research notes and interview prep follow the same route.
-   - **Cover-letter PDF** (only if a portal demands one): use the ats-safe-pdf method (Typst,
-     `--pdf-standard ua-1`) and pass `/pdf-check`.
+   - **Cover-letter PDF** (only if a portal takes one): `scripts/letter-render.sh "<folder>"
+     <letter.json> "<Role Title>"` — the résumé's theme (`theme/letter.typ`), PDF/UA-1, the
+     letterhead from `resume.json`, and the `.markers` sidecar written from the letter JSON. Build
+     the JSON from the Cover Letter Doc's own export (`text/plain`), never a retype, and never a
+     Docs PDF export. Then `final-check.py`: the résumé is the PDF without a sidecar.
    - **Status:** update `<folder>/status.md` (stage, dates, next action, disclosed gaps).
      **`stage: "ready to apply"` only after `scripts/final-check.py "<folder>"` exits 0.** Its
      ats-safe-pdf gate (`scripts/pdf-gate.py`) checks every PDF in the folder: fonts, veraPDF

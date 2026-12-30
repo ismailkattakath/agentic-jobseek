@@ -63,9 +63,19 @@ def main():
     resume = json.load(open(os.path.join(folder, "resume.json")))
     basics = resume.get("basics", {})
     name = basics.get("name", "")
-    pdfs = sorted(glob.glob(os.path.join(folder, "*.pdf")), key=os.path.getmtime)
+    # The résumé is the newest PDF WITHOUT a .markers sidecar: any other PDF in the folder (a
+    # cover letter from scripts/letter-render.sh) carries its source-order sidecar, a résumé
+    # never does (pdf-gate.py takes its markers from resume.json). pdf-gate still checks all.
+    pdfs = sorted(
+        (
+            p
+            for p in glob.glob(os.path.join(folder, "*.pdf"))
+            if not os.path.isfile(p + ".markers")
+        ),
+        key=os.path.getmtime,
+    )
     if not pdfs:
-        sys.exit(f"error: no PDF in {folder} — run scripts/render.sh first")
+        sys.exit(f"error: no résumé PDF in {folder} — run scripts/render.sh first")
     pdf = pdfs[-1]
 
     pages = int(re.search(r"Pages:\s+(\d+)", run(["pdfinfo", pdf])).group(1))
