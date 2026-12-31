@@ -1,0 +1,22 @@
+{
+  "name": "jsonresume-theme-kattakath",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A one-column JSON Resume theme in Material 3 type, on the same tokens as its author's ATS-safe PDF",
+  "license": "MIT",
+  "author": "Ismail Kattakath",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ismailkattakath/agentic-jobseek.git",
+    "directory": "theme/web"
+  },
+  "keywords": ["jsonresume", "jsonresume-theme", "resume", "cv", "theme"],
+  "type": "module",
+  "exports": "./index.js",
+  "files": ["index.js", "dist"],
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=20" }
+}
