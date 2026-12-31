@@ -1,5 +1,5 @@
-// Writes dist/style.js: the page's CSS, from the house style's style.json and ../roles.json, with
-// the fonts embedded. Runs at build time only; index.js never touches the disk or the network,
+// Writes dist/css.js, from the house style's style.json and ../roles.json, and dist/fonts.js, the
+// fonts as data. Runs at build time only; index.js never touches the disk or the network,
 // which is what jsonresume.org asks of a theme (its CONTRIBUTING.md § Contributing Themes).
 //
 //   HOUSE_STYLE=<kattakath/skills>/plugins/house-style/skills/house-style node build.mjs
@@ -50,10 +50,17 @@ const colour = (name) => `#${need(style, name, 'colour')}`;
 const type = (role) => {
   const t = need(style.scale, need(roles.type, role, 'role'), 'type token');
   const family = t.font ? `"${style[t.font]}"` : `"${style.font} 17pt"`;
-  return `font:${t.weight} ${px(t.size)}/${px(t.lh)} ${family},system-ui,sans-serif;letter-spacing:${px(t.track)}`;
+  return `font:${t.weight} ${px(t.size)}/${px(t.lh)} ${family},Arial,Helvetica,sans-serif;letter-spacing:${px(t.track)}`;
 };
 const LETTER = 816; // US Letter's 8.5in in spec px, the PDF's page
 const measure = LETTER - 2 * style.space[roles.gap.page_x];
+
+// Room kept under a heading, so the lines after it start on the same page: three body lines and the
+// gap above them. The padding makes the box that much taller when the browser decides whether it
+// fits; the negative margin gives the space back. It is the one way that works in Chrome, Safari
+// and Firefox: the last two ignore break-after:avoid (MDN, 2026-12).
+const body = need(style.scale, need(roles.type, 'body', 'role'), 'type token');
+const room = 3 * body.lh + need(style.space, need(roles.gap, 'context', 'gap'), 'space token');
 
 const css = `
 :root{--k:1.125px}
@@ -61,34 +68,46 @@ const css = `
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body{margin:0;background:#fff;color:${colour('text')};border-top:${gap('strip')} solid ${colour('primary')};${type('body')}}
 .page{max-width:calc(${measure}*var(--k) + 48px);margin:0 auto;padding:${gap('page_y')} 24px}
-h1,h2,h3,p,ul,blockquote{margin:0}
+h1,h2,h3,p,ul{margin:0}
 h1{${type('name')}}
 h2{${type('section')};margin:${gap('section_above')} 0 ${gap('section_below')}}
-h3{${type('entry')};margin:${gap('entry_above')} 0 ${gap('entry_below')}}
-h2+.entry h3{margin-top:0}
+h3{${type('entry')}}
+h3+.meta,.head+*{margin-top:${gap('entry_below')}}
+h2:last-child{margin-bottom:0}
+.entry+.entry{margin-top:${gap('entry_above')}}
 .label{${type('entry')}}
 .meta{${type('label')};color:${colour('meta')}}
 header .meta{color:${colour('text')}}
 .context{margin:${gap('context')} 0;color:${colour('meta')}}
 p+p,ul+p{margin-top:${gap('paragraph')}}
 header p+p{margin-top:0}
-ul{padding-left:calc(.65em + ${gap('bullet')})}
-b{font-weight:500}
-.group{padding-left:${gap('skill_indent')};text-indent:calc(-1*${gap('skill_indent')})}
+ul{padding-inline-start:calc(.65em + ${gap('bullet')})}
+b,strong,em{font-weight:500;font-style:normal}
+code{font:inherit}
+.group{padding-inline-start:${gap('skill_indent')};text-indent:calc(-1*${gap('skill_indent')})}
 .group+.group{margin-top:${gap('skill')}}
 a{color:${colour('primary')};text-decoration:underline;text-underline-offset:.15em}
 p,li,h1,h2,h3{overflow-wrap:break-word}
 a{overflow-wrap:anywhere}
-@page{size:letter;margin:${style.space[roles.gap.page_y] * 0.75}pt ${style.space[roles.gap.page_x] * 0.75}pt}
-@media print{:root{--k:.75pt}body{border:0}.page{max-width:none;padding:0}h2,h3,.meta,.context{break-after:avoid}li{break-inside:avoid}}
+@page{margin:${style.space[roles.gap.page_y] * 0.75}pt ${style.space[roles.gap.page_x] * 0.75}pt;@top-left{content:""}@bottom-left{content:""}}
+@media print{
+:root{--k:.75pt}
+body{border:0}
+.page{max-width:none;padding:0}
+p,li{orphans:2;widows:2}
+.head,.whole,li+li{break-inside:avoid}
+.head>*{break-after:auto}
+.more{padding-bottom:${px(room)};margin-bottom:${px(-room)}}
+}
 `.trim();
 
 try {
-  const out = [...FACES.map(face), css].join('\n');
   mkdirSync(join(here, 'dist'), { recursive: true });
-  writeFileSync(join(here, 'dist/style.js'), `export default ${JSON.stringify(out)};\n`);
+  const fontFaces = FACES.map(face).join('\n');
+  writeFileSync(join(here, 'dist/css.js'), `export default \`\n${css}\n\`;\n`); // readable: reviewers read it
+  writeFileSync(join(here, 'dist/fonts.js'), `export default ${JSON.stringify(fontFaces)};\n`);
   for (const f of ['OFL.txt', 'TRADEMARKS.md']) copyFileSync(join(fonts, f), join(here, 'dist', f));
-  console.log(`dist/style.js: ${Math.round(out.length / 1024)} KB`);
+  console.log(`dist: css ${css.length} bytes, fonts ${Math.round(fontFaces.length / 1024)} KB`);
 } finally {
   rmSync(tmp, { recursive: true, force: true });
 }
