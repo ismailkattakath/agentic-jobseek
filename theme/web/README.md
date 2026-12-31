@@ -54,6 +54,10 @@ npm run build        # style.json + roles.json + fonts -> dist/
 npm test
 ```
 
+To publish: raise `version` here, merge, then from the repo's root run
+`nix develop -c npm publish ./theme/web`. It builds and tests first. jsonresume.org pins an exact
+version, so each release also needs a new pin there.
+
 The code is MIT (`LICENSE`). The embedded Google Sans is under the SIL Open Font License
 (`dist/OFL.txt`); "Google Sans" is a trademark of Google LLC, which does not sponsor or endorse this
 theme.

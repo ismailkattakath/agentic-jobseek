@@ -6,7 +6,7 @@ page on someone else's HTML theme.
 ## Decision
 
 - **`theme/web/` is an npm-shaped JSON Resume theme** (`jsonresume-theme-kattakath`): `render(resume)`
-  returns one HTML page. It is `"private": true` until the operator says publish.
+  returns one HTML page. The operator publishes it by hand (README.md § Build).
 - **One look, three renderers.** Values live once, in house-style's `style.json`
   (`github:kattakath/skills`); which token plays which part lives once, in `theme/roles.json`.
 

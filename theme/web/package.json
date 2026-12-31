@@ -1,8 +1,7 @@
 {
   "name": "jsonresume-theme-kattakath",
-  "version": "0.1.0",
-  "private": true,
-  "description": "A one-column JSON Resume theme in Material 3 type, on the same tokens as its author's ATS-safe PDF",
+  "version": "1.0.0",
+  "description": "A one-column JSON Resume theme: every schema field, clean printing, no dependencies",
   "license": "MIT AND OFL-1.1",
   "author": "Ismail Kattakath",
   "repository": {
