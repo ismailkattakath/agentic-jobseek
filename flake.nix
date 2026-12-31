@@ -111,6 +111,13 @@
             secretItems.APIFY_TOKEN = "apify:api.apify.com:token"; # a Keychain item NAME, never a value
           };
 
+          # The scripts' python, plus pyftsubset with woff2 output for theme/web/build.mjs.
+          gatePython = pkgs.python3.withPackages (ps: [
+            ps.jsonschema
+            ps.fonttools
+            ps.brotli
+          ]);
+
           gateSrc = lib.fileset.toSource {
             root = ./.;
             fileset = lib.fileset.unions [
@@ -129,7 +136,8 @@
               jq
               postgresql
               poppler-utils
-              (python3.withPackages (ps: [ ps.jsonschema ]))
+              gatePython
+              nodejs
               typst
               verapdf
               shellcheck
@@ -144,6 +152,8 @@
               "pdfinfo"
               "pdftotext"
               "python3"
+              "node"
+              "pyftsubset"
               "typst"
               "verapdf"
               "pdffonts"
@@ -181,7 +191,7 @@
               {
                 nativeBuildInputs = with pkgs; [
                   shellcheck
-                  (python3.withPackages (ps: [ ps.jsonschema ]))
+                  gatePython
                   curl
                   typst
                   poppler-utils
@@ -256,6 +266,8 @@
                 python3 scripts/theme-check.py theme/test/sample.resume.json sample.pdf
                 verapdf --flavour ua1 --format text sample.pdf > vera.txt
                 grep -q '^PASS' vera.txt || { cat vera.txt >&2; exit 1; }
+                # The web theme (theme/web, docs/adr/0015): built from the same tokens, then its own tests.
+                (cd theme/web && node build.mjs && node --test)
                 # Locked facts: tailoring may never change a name, title, date, link or degree.
                 python3 scripts/test/facts-check-test.py
                 # The merge that builds a résumé from the master refuses every locked field.

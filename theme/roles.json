@@ -1,0 +1,23 @@
+{
+  "type": {
+    "name": "display-small",
+    "section": "title-large",
+    "entry": "title-medium",
+    "body": "body-medium",
+    "label": "label-medium"
+  },
+  "gap": {
+    "page_x": "1200",
+    "page_y": "600",
+    "strip": "100",
+    "paragraph": "125",
+    "section_above": "300",
+    "section_below": "100",
+    "entry_above": "200",
+    "entry_below": "100",
+    "context": "100",
+    "bullet": "100",
+    "skill_indent": "300",
+    "skill": "50"
+  }
+}

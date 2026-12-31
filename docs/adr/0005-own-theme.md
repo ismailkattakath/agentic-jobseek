@@ -76,8 +76,8 @@ Lead Developer posting), with four text readers and two ATS checkers.
 ### 4.1 Paper-specific deviations (operator, 2026-12-30)
 
 - **Section headings one step down:** Title Large 22/28 instead of Headline Small 24/32, and
-  **no divider** between sections. house-style has no `title-large` token, so the values sit in
-  `theme/lib.typ`'s role map (a candidate for upstream).
+  **no divider** between sections. The token is house-style's `title-large` (since its 4.1.0);
+  the role → token map is `theme/roles.json`, shared with the web theme (ADR-0015).
 - **Measured on one real two-page résumé**, before → after this change set (headings, dividers,
   two-line contact block, context line, meta lines): page 1 held 34 → 37 lines (94% → 96%
   filled); page 2 went 37 lines at 100% → 33 lines at 90%. The headings and dividers alone are

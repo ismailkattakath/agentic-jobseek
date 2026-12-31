@@ -14,17 +14,16 @@
 // Fonts, colours, the Material 3 print scale, the spacing scale and `tok`/`styled` all come
 // from it, so this résumé, the long-form PDFs and the Google Docs share one definition. The
 // reasoning behind each token (type roles, px × 0.75 = pt, optical sizes, colour roles, the
-// exact line pitch) is in docs/adr/0005-own-theme.md § 4. Only the role → token map is ours.
+// exact line pitch) is in docs/adr/0005-own-theme.md § 4. Only the role → token map is ours, and
+// it is data (roles.json) because the web theme (theme/web, ADR-0015) reads the same map.
 #import "@local/house-style:1.0.0": color, font, k, scale, space, styled, tok
-#let T = (
-  name: scale.display-small,
-  // One M3 step below Headline Small: Title Large (22/28, M3 baseline type scale). house-style
-  // has no title-large token, so the values sit here (ADR-0005 § 4.1, a paper-specific deviation).
-  section: (size: 22, lh: 28, track: 0, weight: 400, font: scale.headline-small.font),
-  entry: scale.title-medium, // jobs, projects
-  body: scale.body-medium, // Emphasized = weight 500
-  label: scale.label-medium, // dates, roles, contact
-)
+#let roles = json("roles.json")
+#let T = {
+  let out = (:)
+  for (role, token) in roles.type { out.insert(role, scale.at(token)) }
+  out
+}
+#let gap(name) = space(roles.gap.at(name))
 
 #let months = ("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 #let fmt(d) = if d.len() >= 7 {
@@ -52,12 +51,12 @@
   let name = b.at("name", default: "")
   let title = (name, kind, role-input).filter(p => p != none and p != "").join(" — ")
   set document(title: title, author: name, keywords: kw-input)
-  set page(paper: "us-letter", margin: (x: space(1200), y: space(600))) // 1in sides, 0.5in top/bottom
+  set page(paper: "us-letter", margin: (x: gap("page_x"), y: gap("page_y"))) // 1in sides, 0.5in top/bottom
   // Primary strip along the top edge of every page: a page background, so a tagged-PDF artifact.
-  set page(background: place(top + left, rect(width: 100%, height: space(100), fill: color.primary)))
+  set page(background: place(top + left, rect(width: 100%, height: gap("strip"), fill: color.primary)))
   set text(lang: "en", region: "CA", font: font, hyphenate: false, fill: color.text, ..tok(T.body))
-  set par(justify: false, leading: 0pt, spacing: space(125))
-  set list(spacing: space(0), indent: space(0), body-indent: space(100))
+  set par(justify: false, leading: 0pt, spacing: gap("paragraph"))
+  set list(spacing: space(0), indent: space(0), body-indent: gap("bullet"))
   set strong(delta: 100) // 400 → 500 = Emphasized Body Medium
   // Never break a line inside a hyphen or slash compound: extractors join "event-" + "driven"
   // into "eventdriven" and split "Python/" + "FastAPI" into "Python/ FastAPI" (both measured).
@@ -67,9 +66,9 @@
   show heading.where(level: 1): it => block(below: space(0), styled(T.name, it.body))
   // No divider between sections (ADR-0005 § 4.1): the heading's own size and space carry the
   // break, and the rule cost height in every section.
-  show heading.where(level: 2): it => block(above: space(300), below: space(100), styled(T.section, it.body))
+  show heading.where(level: 2): it => block(above: gap("section_above"), below: gap("section_below"), styled(T.section, it.body))
   // `below` ≥ space100: PDFKit glued a heading to the line under it at a ~2pt gap (measured).
-  show heading.where(level: 3): it => block(above: space(200), below: space(100), styled(T.entry, it.body))
+  show heading.where(level: 3): it => block(above: gap("entry_above"), below: gap("entry_below"), styled(T.entry, it.body))
   doc
 }
 
@@ -77,7 +76,7 @@
 #let meta(body) = styled(T.label, text(fill: color.meta, body))
 // A role's context line ("Takeoff: …"): its own paragraph under the meta line, in the meta
 // colour, so it never runs into the dates. The family has no italic cut, so colour carries it.
-#let context-line(body) = block(above: space(100), below: space(100), text(fill: color.meta, body))
+#let context-line(body) = block(above: gap("context"), below: gap("context"), text(fill: color.meta, body))
 
 #let header() = {
   heading(level: 1, b.at("name", default: ""))
@@ -89,7 +88,7 @@
     context {
       let l = styled(T.entry, b.label)
       let w = measure(l).width
-      let avail = page.width - 2 * space(1200)
+      let avail = page.width - 2 * gap("page_x")
       assert(
         w <= avail,
         message: "basics.label wraps ("
@@ -144,7 +143,7 @@
 // One paragraph per group with a hanging indent: group names form a scannable left edge while
 // the text stays one flow (side-by-side cells misread in pdftotext — measured).
 #let skills() = if many(r, "skills").len() > 0 [== Skills
-  #set par(hanging-indent: space(300), spacing: space(50))
+  #set par(hanging-indent: gap("skill_indent"), spacing: gap("skill"))
   #for s in r.skills [
     *#get(s, "name"):* #many(s, "keywords").join(", ")
 
