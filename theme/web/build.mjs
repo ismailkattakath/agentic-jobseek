@@ -71,7 +71,9 @@ body{margin:0;background:#fff;color:${colour('text')};border-top:${gap('strip')}
 h1,h2,h3,p,ul{margin:0}
 h1{${type('name')}}
 h2{${type('section')};margin:${gap('section_above')} 0 ${gap('section_below')}}
-h3{${type('entry')};margin-bottom:${gap('entry_below')}}
+h3{${type('entry')}}
+h3+.meta,.gap+*{margin-top:${gap('entry_below')}}
+h2:last-child{margin-bottom:0}
 .entry+.entry{margin-top:${gap('entry_above')}}
 .label{${type('entry')}}
 .meta{${type('label')};color:${colour('meta')}}
@@ -93,7 +95,7 @@ a{overflow-wrap:anywhere}
 body{border:0}
 .page{max-width:none;padding:0}
 p,li{orphans:2;widows:2}
-.head,li+li{break-inside:avoid}
+.head,.whole,li+li{break-inside:avoid}
 .head>*{break-after:auto}
 .more{padding-bottom:${px(room)};margin-bottom:${px(-room)}}
 }

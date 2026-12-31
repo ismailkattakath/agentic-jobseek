@@ -1,6 +1,7 @@
 // The promise: every field in the JSON Resume schema is shown, or is on the list below with a
-// reason. The resumes here are generated from schema.json (@jsonresume/schema 1.11.0, MIT, copied with its valid examples from
-// jsonresume.org at 8e98840), so a field added upstream fails this test until someone decides.
+// reason. The resumes here are generated from schema.json, so a field added upstream fails this
+// test until someone decides. schema.json (1.11.0) and conformance/ are copied from
+// github.com/jsonresume/jsonresume.org at 8e98840, packages/schema (LICENSE.jsonresume.md).
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -22,7 +23,7 @@ const HIDDEN = {
   'volunteer[].location.postalCode': 'the city says enough',
   'education[].location.address': 'the city says enough',
   'education[].location.postalCode': 'the city says enough',
-  'basics.profiles[].network': 'when alone, or when the address already says it',
+  'basics.profiles[].network': 'when the address already says it, or when alone',
   'skills[].id': 'a key for references inside the file (SPEC § 3)',
   'languages[].scale.framework': 'when it has no level',
   'projects[].description': 'when there is a summary, which wins (SPEC § 3)',

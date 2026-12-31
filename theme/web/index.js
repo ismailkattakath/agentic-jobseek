@@ -4,7 +4,7 @@
 import css from './dist/css.js';
 import fonts from './dist/fonts.js';
 import {
-  date, doi, esc, first, isObject, item, join, link, list, mail, objects, paragraphs, phone, place, series, span, text, texts,
+  date, doi, esc, first, isObject, items, join, link, list, mail, objects, paragraphs, phone, place, series, shown, span, text, texts,
 } from './text.js';
 
 const MARKDOWN = { markdown: true }; // the fields SPEC § 2 names; every other field is literal
@@ -12,8 +12,8 @@ const p = (html, cls) => (html ? `<p${cls ? ` class="${cls}"` : ''}>${html}</p>`
 /** Facts on one line. Each is isolated, so a right-to-left one can't reorder its neighbours. */
 const facts = (parts) => parts.filter(Boolean).map((html) => `<bdi>${html}</bdi>`).join(' · ');
 const bullets = (v, options) => {
-  const items = texts(v).map((i) => item(i, options)).filter(Boolean);
-  return items.length ? `<ul>${items.map((i) => `<li>${i}</li>`).join('')}</ul>` : '';
+  const all = items(v, options);
+  return all.length ? `<ul>${all.map((i) => `<li>${i}</li>`).join('')}</ul>` : '';
 };
 /** "Label (note): a, b", with whichever parts there are. */
 const line = ({ label, note, values }) => {
@@ -25,20 +25,24 @@ const line = ({ label, note, values }) => {
 const labelled = (label, values) => (values.length ? line({ label, values }) : '');
 
 // ── Page structure ─────────────────────────────────────────────────────────────────────────────
-// `.head` is what a page break must not split: a section title with the first entry's title and
-// facts. `.more` keeps room under it for the lines that follow (build.mjs). A very long head gives
-// up that room, because it may have to split.
+// What a page break must not do is leave a title behind. `.head` is a title with its facts, kept in
+// one piece; with it goes the first section title. A short entry is kept whole (`.whole`). A longer
+// one keeps room under its head for the lines that follow (`.more`, build.mjs). A head so long that
+// it may have to split gives up that room. `.gap` is the space under a head that ends on a title.
+const visible = (html) => html.replace(/<[^>]*>/g, '').length;
+const isShort = (html) => visible(html) <= 280 && (html.match(/<(?:p|li|br)\b/g) ?? []).length <= 4;
 const block = (title, { heading = '', meta = '', rest = '' }) => {
   const h2 = title ? `<h2>${title}</h2>` : '';
   const head = `${h2}${heading ? `<h3>${heading}</h3>` : ''}${p(meta, 'meta')}`;
-  const more = rest && heading.length + meta.length < 600 ? ' more' : '';
-  return `${head ? `<div class="head${more}">${head}</div>` : ''}${rest}`;
+  if (!head) return rest;
+  const long = rest && !isShort(rest) && visible(heading + meta) < 600;
+  return `<div class="${join(['head', !meta && rest && 'gap', long && 'more'], ' ')}">${head}</div>${rest}`;
 };
 /** A section, or nothing when no entry has anything to show. */
 const section = (title, entries) => {
-  const shown = entries.filter((e) => e.heading || e.meta || e.rest);
-  if (!shown.length) return '';
-  return `<section>${shown.map((e, i) => `<div class="entry">${block(i ? '' : title, e)}</div>`).join('')}</section>`;
+  const filled = entries.filter((e) => e.heading || e.meta || e.rest).map((e) => ({ rest: '', ...e }));
+  if (!filled.length) return '';
+  return `<section>${filled.map((e, i) => `<div class="entry${isShort(e.rest) ? ' whole' : ''}">${block(i ? '' : title, e)}</div>`).join('')}</section>`;
 };
 const prose = (title, html) => section(title, [{ rest: html }]);
 
@@ -61,6 +65,7 @@ const TYPES = new Map([
 ].map((t) => [t.toLowerCase(), t]));
 const type = (v) => TYPES.get(text(v).toLowerCase()) ?? text(v);
 const isBreak = (v) => /^career[\s-]?break$/i.test(text(v));
+const saysBreak = (v) => /career[\s-]?break/i.test(v);
 
 /** The skills an entry used: its keywords, then its skill references (SPEC § 3), each once. */
 const used = (e, skills) => {
@@ -72,19 +77,26 @@ const used = (e, skills) => {
   return labelled('Skills', [...new Set([...texts(e.keywords), ...refs.filter(Boolean)])]);
 };
 const numbered = (label, v) => (/^\d/.test(v) ? `${label} ${v}` : v);
+/** "ISBN 978…", without saying it twice. */
+const named = (label, v) => (v.toLowerCase().startsWith(label.toLowerCase()) ? v : `${label} ${v}`);
 const IDS = new Map([['isbn', 'ISBN'], ['arxiv', 'arXiv'], ['pmid', 'PMID']]);
 
-const role = (skills, organisation) => (w) => entry({
-  title: [text(w.position), organisation(w) || (isBreak(w.type) && !text(w.position) ? 'Career break' : '')].filter(Boolean),
-  dates: span(w.startDate, w.endDate),
-  meta: [esc(place(w.location)), isBreak(w.type) ? '' : esc(type(w.type)), link(first(w.url, w.website))],
-  context: [...paragraphs(w.description), ...paragraphs(w.summary, MARKDOWN)],
-  items: bullets(w.highlights, MARKDOWN),
-  labels: [used(w, skills)],
-});
+const role = (skills, organisation) => (w) => {
+  const title = [text(w.position), organisation(w)].filter(Boolean);
+  const kind = isBreak(w.type) ? 'Career break' : type(w.type);
+  if (!title.length && isBreak(w.type)) title.push(kind);
+  return entry({
+    title,
+    dates: span(w.startDate, w.endDate),
+    meta: [esc(place(w.location)), isBreak(w.type) && title.some(saysBreak) ? '' : esc(kind), link(first(w.url, w.website))],
+    context: [...paragraphs(w.description), ...paragraphs(w.summary, MARKDOWN)],
+    items: bullets(w.highlights, MARKDOWN),
+    labels: [used(w, skills)],
+  });
+};
 const project = (skills) => (x) => entry({
   title: [text(x.name), series(texts(x.roles))].filter(Boolean),
-  dates: span(x.startDate, x.endDate),
+  dates: span(x.startDate, x.endDate, { once: true }),
   meta: [esc(type(x.type)), esc(text(x.entity)), link(first(x.url, x.website))],
   context: paragraphs(first(x.summary, x.description), MARKDOWN), // summary wins (SPEC § 3)
   items: bullets(x.highlights, MARKDOWN),
@@ -107,7 +119,7 @@ const certificate = (c) => {
     title: [text(c.name), text(c.issuer)].filter(Boolean),
     dates: date(c.date).label,
     meta: [
-      esc(expiry.label && `${expiry.known ? 'Valid until' : 'Expires:'} ${expiry.label}`),
+      esc(expiry.known ? `Valid until ${expiry.label}` : expiry.label && (/^(?:no|does|valid|expire)/i.test(expiry.label) ? expiry.label : `Expires: ${expiry.label}`)),
       esc(id && !/^(?:credential|id)\b/i.test(id) ? `Credential ID ${id}` : id),
       link(first(c.url, c.website)),
     ],
@@ -131,7 +143,7 @@ const publication = (x) => {
       esc(type(x.type)),
       esc(join([numbered('vol.', text(x.volume)), numbered('no.', text(x.issue)), numbered(/^\d+$/.test(pages) ? 'p.' : 'pp.', pages)], ', ')),
       paper.html,
-      ...Object.entries(ids).filter(([k, v]) => k !== 'doi' && text(v)).map(([k, v]) => esc(`${IDS.get(k) ?? text(k)} ${text(v)}`)),
+      ...Object.entries(ids).filter(([k, v]) => k !== 'doi' && text(v)).map(([k, v]) => esc(named(IDS.get(k) ?? text(k), text(v)))),
       url === paper.url ? '' : link(url),
     ],
     context: [esc(series(texts(x.authors))), ...paragraphs(x.summary, MARKDOWN)].filter(Boolean),
@@ -154,22 +166,28 @@ const fluency = (l) => {
   return label.toLowerCase().includes(level.toLowerCase()) ? label : `${label} (${scale})`;
 };
 
-/** A profile's address says who and where. When it doesn't hold the username, the link's words do. */
+/** A profile's address usually says which network and who. What it doesn't say goes in front of it. */
+const letters = (v) => v.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 const profile = (x) => {
-  const [url, username] = [first(x.url, x.website), text(x.username)];
-  const named = username && join([text(x.network), username], ': ');
-  return url && (!username || url.toLowerCase().includes(username.toLowerCase())) ? link(url) : link(url, named);
+  const [url, network, username] = [first(x.url, x.website), text(x.network), text(x.username)];
+  const says = (v) => letters(url).includes(letters(v));
+  if (url && says(username)) return says(network) ? link(url) : link(url, `${network}: ${shown(url)}`);
+  return link(url, username && join([network, username], ': '));
 };
 
 const header = (b) => {
-  const reach = facts([mail(b.email), phone(b.phone), esc(isObject(b.location) ? place(b.location) : '')]);
+  const reach = facts([mail(b.email), phone(b.phone), esc(isObject(b.location) || !/\d/.test(text(b.location)) ? place(b.location) : '')]);
   const read = facts([link(first(b.url, b.website)), ...objects(b.profiles).map(profile)]);
   const name = esc(text(b.name));
   const html = `${name && `<h1>${name}</h1>`}${p(esc(text(b.label)), 'label')}${p(join([reach, read], '<br>'), 'meta')}`;
   return html && `<header>${html}</header>`;
 };
 
-const RTL = /^(?:ar|arc|ckb|dv|fa|he|ps|sd|ug|ur|yi)\b/i;
+/** Right-to-left by the tag's script when it names one ("ku-Arab", "ar-Latn"), else by its language. */
+const isRtl = (tag) => {
+  const script = tag.match(/-([a-z]{4})(?=-|$)/i)?.[1];
+  return script ? /^(?:arab|hebr|syrc|thaa|nkoo|adlm)$/i.test(script) : /^(?:ar|arc|ckb|dv|fa|he|ps|sd|ug|ur|yi)(?:-|$)/i.test(tag);
+};
 
 export const render = (resume) => {
   const r = isObject(resume) ? resume : {};
@@ -197,7 +215,7 @@ export const render = (resume) => {
     section('References', objects(r.references).map(reference)),
   ].join('');
   return `<!doctype html>
-<html lang="${lang}"${RTL.test(lang) ? ' dir="rtl"' : ''}>
+<html lang="${lang}"${isRtl(lang) ? ' dir="rtl"' : ''}>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
