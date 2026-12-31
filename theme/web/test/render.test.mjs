@@ -49,7 +49,7 @@ test('dates: as precise as written, in any time zone', () => {
 });
 
 test('an entry with no title takes its dates as the title, and a career break is named', () => {
-  assert.equal(html({ work: [{ startDate: '2020', highlights: ['Did it'] }] }), '<section><div class="entry whole"><div class="head gap"><h2>Experience</h2><h3>2020</h3></div><ul><li>Did it</li></ul></div></section>');
+  assert.equal(html({ work: [{ startDate: '2020', highlights: ['Did it'] }] }), '<section><div class="entry whole"><div class="head"><h2>Experience</h2><h3>2020</h3></div><ul><li>Did it</li></ul></div></section>');
   assert.equal(seen({ work: [{ type: 'career-break', startDate: '2020', endDate: '2021' }] }), 'Experience\nCareer break\n2020 – 2021');
   assert.equal(seen({ work: [{ name: 'Career break', type: 'career-break' }] }), 'Experience\nCareer break');
   assert.equal(seen({ work: [{ position: 'Parental leave', type: 'Career Break' }] }), 'Experience\nParental leave\nCareer break');
@@ -212,8 +212,8 @@ test('a short entry is kept whole, a longer one keeps room under its title, a hu
   const classes = (w) => [...html({ work: [w] }).matchAll(/class="((?:entry|head)[^"]*)"/g)].map((m) => m[1]).join('|');
   const long = Array(6).fill('Did it');
   each([
-    [{ name: 'A' }, 'entry whole|head'], [{ name: 'A', summary: 'Short.' }, 'entry whole|head gap'], [{ name: 'A', highlights: long }, 'entry|head gap more'],
-    [{ name: 'A', startDate: '2020', summary: 'long '.repeat(80) }, 'entry|head more'], [{ name: 'A '.repeat(400), highlights: long }, 'entry|head gap'],
+    [{ name: 'A' }, 'entry whole|head'], [{ name: 'A', summary: 'Short.' }, 'entry whole|head'], [{ name: 'A', highlights: long }, 'entry|head more'],
+    [{ name: 'A', startDate: '2020', summary: 'long '.repeat(80) }, 'entry|head more'], [{ name: 'A '.repeat(400), highlights: long }, 'entry|head'],
     [{ name: 'A', url: `https://a.co/${'x'.repeat(300)}`, highlights: long }, 'entry|head more'], // the address counts once, not twice
   ], classes);
 });

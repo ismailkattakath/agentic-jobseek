@@ -28,7 +28,7 @@ const labelled = (label, values) => (values.length ? line({ label, values }) : '
 // What a page break must not do is leave a title behind. `.head` is a title with its facts, kept in
 // one piece; with it goes the first section title. A short entry is kept whole (`.whole`). A longer
 // one keeps room under its head for the lines that follow (`.more`, build.mjs). A head so long that
-// it may have to split gives up that room. `.gap` is the space under a head that ends on a title.
+// it may have to split gives up that room.
 const visible = (html) => html.replace(/<[^>]*>/g, '').length;
 const isShort = (html) => visible(html) <= 280 && (html.match(/<(?:p|li|br)\b/g) ?? []).length <= 4;
 const block = (title, { heading = '', meta = '', rest = '' }) => {
@@ -36,7 +36,7 @@ const block = (title, { heading = '', meta = '', rest = '' }) => {
   const head = `${h2}${heading ? `<h3>${heading}</h3>` : ''}${p(meta, 'meta')}`;
   if (!head) return rest;
   const long = rest && !isShort(rest) && visible(heading + meta) < 600;
-  return `<div class="${join(['head', !meta && rest && 'gap', long && 'more'], ' ')}">${head}</div>${rest}`;
+  return `<div class="head${long ? ' more' : ''}">${head}</div>${rest}`;
 };
 /** A section, or nothing when no entry has anything to show. */
 const section = (title, entries) => {

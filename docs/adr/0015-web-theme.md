@@ -45,6 +45,13 @@ schema, and differs from the PDF where they disagree:
 | No paper size | `size:letter` left A4 readers with no choice |
 | Markdown marks open and close only at a word's edge | `@jsonresume/utils` reads `f(*args, **kwargs)` as emphasis, and `**a _b** c_` gives badly nested HTML |
 
+**Print check (2026-12-31).** Node can't lay out a page, so this was checked by hand in Chrome: the
+print styles at paper width, in columns one page high, which break by the same rules as pages. Seven
+resumes, each pushed down in 25 steps, on Letter and A4: no title left alone, no short entry split,
+nothing cut off or overlapping. With the `.more` and `.whole` rules switched off, the same check found
+31 titles left alone in three of those resumes on Letter alone, so it does see the fault. Repeat it
+when those rules or `room` in `build.mjs` change. Safari and Firefox were not run.
+
 Still different: the PDF prints "– Present" for a current job (ADR-0005 § 4.1); this theme never does.
 
 ## What jsonresume.org needs

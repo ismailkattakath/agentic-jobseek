@@ -72,7 +72,7 @@ h1,h2,h3,p,ul{margin:0}
 h1{${type('name')}}
 h2{${type('section')};margin:${gap('section_above')} 0 ${gap('section_below')}}
 h3{${type('entry')}}
-h3+.meta,.gap+*{margin-top:${gap('entry_below')}}
+h3+.meta,.head+*{margin-top:${gap('entry_below')}}
 h2:last-child{margin-bottom:0}
 .entry+.entry{margin-top:${gap('entry_above')}}
 .label{${type('entry')}}
