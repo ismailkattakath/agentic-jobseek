@@ -228,7 +228,9 @@ test('the packed npm package works on its own', () => {
   const dir = mkdtempSync(join(tmpdir(), 'theme-pack-'));
   try {
     mkdirSync(join(dir, 'home'));
-    const env = { ...process.env, HOME: join(dir, 'home'), npm_config_cache: join(dir, 'cache') };
+    // Under `npm publish` npm hands its own settings down (a dry run would pack nothing here).
+    const own = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^npm_/i.test(k)));
+    const env = { ...own, HOME: join(dir, 'home'), npm_config_cache: join(dir, 'cache') };
     const [{ filename, files }] = JSON.parse(execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', dir], { cwd: join(import.meta.dirname, '..'), env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }));
     assert.deepEqual(files.map((f) => f.path).sort(), ['LICENSE', 'README.md', 'dist/OFL.txt', 'dist/TRADEMARKS.md', 'dist/css.js', 'dist/fonts.js', 'index.js', 'package.json', 'text.js']);
     execFileSync('tar', ['-xzf', join(dir, filename), '-C', dir]);
