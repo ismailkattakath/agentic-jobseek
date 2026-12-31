@@ -1,6 +1,6 @@
 # ADR-0015 — A web theme for jsonresume.org, on the PDF theme's tokens
 
-**Status:** proposed, 2026-12-30. Extends ADR-0005, which made the PDF theme and left the hosted
+**Status:** proposed, 2026-12-30; hardened before publishing, 2026-12-31 (§ Contract). Extends ADR-0005, which made the PDF theme and left the hosted
 page on someone else's HTML theme.
 
 ## Decision
@@ -30,6 +30,23 @@ page on someone else's HTML theme.
   PDF (ADR-0005 § 1), and every visitor's browser would call Google. The build embeds the same
   static cuts the PDF uses, cut down to Latin, Greek and Cyrillic (about 150 KB in all).
 
+## Contract (2026-12-31)
+
+The operator: "the most stable [template] and respecting schema while being within its bounds of
+design decisions (no photo regardless of the value for example)". So the web theme answers to the
+schema, and differs from the PDF where they disagree:
+
+| Rule | Why |
+|---|---|
+| Every schema field is shown, or is on a written list with its reason | The first version dropped about 30 fields in silence. `test/schema.test.mjs` generates resumes from `schema.json` 1.11.0 and fails on any other loss |
+| Region, country, project type and per-entry keywords are shown | The PDF hides them: it shows the city only, and hiding keywords took it from 6 pages to 5 (ADR-0005 § 5). A published theme can't decide that for other people's resumes |
+| Any JSON renders a page | jsonresume.org repairs resumes before a theme sees them; the CLI and other hosts don't |
+| The page break rule is one box, `.head`, with room kept under it | Safari and Firefox ignore `break-after:avoid`. In Chrome that rule, on a date line that ends its entry, glued whole sections together |
+| No paper size | `size:letter` left A4 readers with no choice |
+| Markdown marks open and close only at a word's edge | `@jsonresume/utils` reads `f(*args, **kwargs)` as emphasis, and `**a _b** c_` gives badly nested HTML |
+
+Still different: the PDF prints "– Present" for a current job (ADR-0005 § 4.1); this theme never does.
+
 ## What jsonresume.org needs
 
 From its `CONTRIBUTING.md` and `packages/resume-themes` (read at `8e98840`, 2026-12-21):
@@ -46,6 +63,8 @@ the next `flake.lock` update, but reaches the web page only with a new version a
 
 ## Limits
 
+- Its host writes a blank `summary` over a project's `description` before any theme runs, so that
+  text is lost in every theme there.
 - `jsonresume.org/@<user>.pdf` prints this page through Chrome. The PDF that goes to an employer
   stays the Typst one, gated by `theme-check.py`.
 - The photo (`basics.image`) is left out, as on the PDF.
